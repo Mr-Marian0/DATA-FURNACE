@@ -1,0 +1,11 @@
+node_modules/
+.DS_Store
+Thumbs.db
+*.log
+.vscode/
+.idea/
+# keep personal test spreadsheets out of the repo
+samples/private/
+~$*.xlsx
+# my own instructions/notes for this website, not for the public repo
+MY_INST_FOR_THIS_WEB*
