@@ -266,10 +266,45 @@ body.has-data .topnav a.needs-data { display: inline-block; color: var(--molten-
 .step h3 { font-size: 1.55rem; text-transform: uppercase; margin: 12px 0 8px; }
 .step p { color: var(--muted); }
 .step p b { color: var(--text); }
-.step-no { position: absolute; top: 18px; right: 20px; font-family: var(--font-display); font-size: 2.6rem; font-weight: 900; color: rgba(255, 122, 26, 0.12); }
-.step-icon { width: 58px; height: 58px; display: grid; place-items: center; border-radius: 16px; background: rgba(255, 122, 26, 0.08); border: 1px solid var(--line-strong); color: var(--molten-2); }
-.step-icon .ic { width: 30px; height: 30px; }
-.step-icon.hot { background: radial-gradient(circle at 50% 80%, rgba(255, 106, 19, 0.5), rgba(255, 122, 26, 0.08)); color: var(--gold); box-shadow: 0 0 30px -6px rgba(255, 106, 19, 0.8); }
+
+/* Picture scenes in each step: hand → furnace → bars */
+.scene { display: block; width: 100%; height: auto; aspect-ratio: 240 / 150; border-radius: 12px; background: radial-gradient(ellipse at 50% 100%, rgba(255, 122, 26, 0.12), transparent 70%), var(--panel-3); }
+.scene [class^="scene-"] { transform-box: fill-box; }
+.scene-carry { animation: scene-carry 3.2s var(--ease) infinite; }
+.scene-trail { animation: scene-dash 1.4s linear infinite; }
+.scene-flame { transform-origin: 50% 100%; animation: flicker 1.4s infinite ease-in-out alternate; }
+.scene-flame.f2 { animation-duration: 1.1s; animation-delay: -0.5s; }
+.scene-smoke { transform-origin: center; animation: scene-smoke 3.6s infinite ease-out; }
+.scene-smoke.s2 { animation-delay: 1.8s; }
+.scene-dip { animation: scene-dip 3.4s ease-in-out infinite; }
+.scene-shimmer { animation: breathe 2.4s infinite ease-in-out; transform-origin: center; }
+.scene-pulse { animation: breathe 3s infinite ease-in-out; transform-origin: center; }
+.scene-bubble { transform-origin: center; animation: scene-bubble 2.2s infinite ease-out; }
+.scene-bubble.b2 { animation-delay: 1.1s; }
+.scene-stream { animation: scene-dash 0.6s linear infinite; }
+.scene-fill { transform-origin: 50% 100%; animation: scene-fill 3.6s infinite ease-in-out; }
+.scene-fill.d2 { animation-delay: 0.6s; }
+.scene-fill.d3 { animation-delay: 1.2s; }
+.scene-spark { transform-origin: center; animation: scene-spark 1.2s infinite ease-out; }
+.scene-spark.k2 { animation-delay: 0.4s; --sx: 10px; }
+.scene-spark.k3 { animation-delay: 0.8s; --sx: -8px; }
+.scene-gleam { animation: scene-gleam 3s infinite ease-in-out; }
+.scene-grow { transform-origin: 50% 100%; }
+.step.in .scene-grow { animation: scene-grow 0.9s var(--ease) both; animation-delay: 0.5s; }
+.step.in .scene-grow.d2 { animation-delay: 0.7s; }
+.step.in .scene-grow.d3 { animation-delay: 0.9s; }
+.scene-twinkle { transform-origin: center; animation: scene-twinkle 2s infinite ease-in-out; }
+.scene-twinkle.t2 { animation-delay: 1s; }
+@keyframes scene-carry { 0%, 15% { transform: translate(0, 0) rotate(0); } 55%, 70% { transform: translate(16px, -4px) rotate(2deg); } 100% { transform: translate(0, 0) rotate(0); } }
+@keyframes scene-dash { to { stroke-dashoffset: -18; } }
+@keyframes scene-smoke { 0% { transform: translate(0, 0) scale(0.6); opacity: 0.6; } 100% { transform: translate(8px, -16px) scale(1.8); opacity: 0; } }
+@keyframes scene-dip { 0%, 100% { transform: translateY(-3px); } 50% { transform: translateY(5px); } }
+@keyframes scene-bubble { 0% { transform: translateY(0) scale(0.4); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(-14px) scale(1.2); opacity: 0; } }
+@keyframes scene-fill { 0% { transform: scaleY(0.15); opacity: 0.6; } 50%, 100% { transform: scaleY(1); opacity: 1; } }
+@keyframes scene-spark { 0% { transform: translate(0, 0); opacity: 1; } 100% { transform: translate(var(--sx, 4px), -18px); opacity: 0; } }
+@keyframes scene-gleam { 0%, 60% { transform: translateX(-10px); opacity: 0; } 70% { opacity: 0.8; } 100% { transform: translateX(14px); opacity: 0; } }
+@keyframes scene-grow { from { transform: scaleY(0.05); } }
+@keyframes scene-twinkle { 0%, 100% { transform: scale(0.4); opacity: 0.3; } 50% { transform: scale(1.1); opacity: 1; } }
 .pipe { display: flex; align-items: center; }
 .pipe span { position: relative; display: block; width: 100%; height: 8px; border-radius: 8px; background: #f3e2d0; border: 1px solid var(--line); overflow: hidden; }
 .pipe span::after { content: ''; position: absolute; inset: 0; width: 50%; background: linear-gradient(90deg, transparent, #ff6a13, #ffd27a, transparent); animation: pour 2.2s infinite linear; }
@@ -722,4 +757,5 @@ body.dragging-col, body.dragging-col * { cursor: grabbing !important; user-selec
 }
 /* "Calm" mode (flame button in the header): decorative motion stops */
 body.calm .fire .f, body.calm .coals, body.calm .chimney span, body.calm .title-b,
-body.calm .eyebrow .dot, body.calm .pipe span::after, body.calm .crucible-glow { animation-play-state: paused !important; }
+body.calm .eyebrow .dot, body.calm .pipe span::after, body.calm .crucible-glow,
+body.calm .scene *:not(.scene-grow) { animation-play-state: paused !important; }

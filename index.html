@@ -171,22 +171,131 @@
       </header>
       <ol class="steps">
         <li class="step reveal" style="--d:0">
-          <div class="step-icon"><svg class="ic"><use href="#i-ore"/></svg></div>
-          <span class="step-no">01</span>
+          <!-- Scene 1: a hand carries a file to the furnace mouth -->
+          <svg class="scene" viewBox="0 0 240 150" role="img" aria-label="A hand putting a file into the furnace">
+            <defs>
+              <linearGradient id="hf-molten" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#c2260c"/><stop offset=".55" stop-color="#ff6a13"/><stop offset="1" stop-color="#ffd36b"/></linearGradient>
+              <linearGradient id="hf-molten-h" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff6a13"/><stop offset=".5" stop-color="#ffd36b"/><stop offset="1" stop-color="#ff6a13"/></linearGradient>
+              <linearGradient id="hf-brick" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a2d1e"/><stop offset="1" stop-color="#1e110b"/></linearGradient>
+              <linearGradient id="hf-gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fcd34d"/><stop offset=".55" stop-color="#f59e0b"/><stop offset="1" stop-color="#b45309"/></linearGradient>
+              <linearGradient id="hf-heat" x1="0" y1="0" x2="0" y2="1"><stop offset=".35" stop-color="#ff6a13" stop-opacity="0"/><stop offset=".8" stop-color="#ff6a13" stop-opacity=".75"/><stop offset="1" stop-color="#ffd36b"/></linearGradient>
+              <radialGradient id="hf-glow" cx=".5" cy="1" r=".9"><stop offset="0" stop-color="#fff4c8"/><stop offset=".3" stop-color="#ffb238"/><stop offset=".65" stop-color="#e8590c"/><stop offset="1" stop-color="#2a0d04"/></radialGradient>
+              <g id="hf-file">
+                <path d="M0 0h24l10 10v34H0Z" fill="#fff" stroke="#6b5040" stroke-width="1.4" stroke-linejoin="round"/>
+                <path d="M24 0v10h10" fill="#f3e2d0" stroke="#6b5040" stroke-width="1.4" stroke-linejoin="round"/>
+                <rect x="5" y="14" width="24" height="5" fill="#2f9e44" opacity=".85"/>
+                <path d="M5 23h24M5 29h24M5 35h24M13 19v20M21 19v20" stroke="#9a7f6c" stroke-width="1"/>
+              </g>
+              <g id="hf-ingot">
+                <path d="M4 4h26l4 11H0Z" fill="url(#hf-gold)" stroke="#92400e" stroke-width="1" stroke-linejoin="round"/>
+                <path d="M7 0h20l3 4H4Z" fill="#fde68a" stroke="#92400e" stroke-width="1" stroke-linejoin="round"/>
+              </g>
+            </defs>
+            <path d="M6 138h228" stroke="#e7cdb4" stroke-width="2" stroke-linecap="round"/>
+            <!-- furnace -->
+            <rect x="208" y="20" width="14" height="40" rx="2" fill="#2b1a11"/>
+            <circle class="scene-smoke" cx="215" cy="16" r="5" fill="#b8a597"/>
+            <circle class="scene-smoke s2" cx="215" cy="16" r="5" fill="#b8a597"/>
+            <path d="M148 138V76a43 43 0 0 1 86 0v62Z" fill="url(#hf-brick)" stroke="#1b0d05" stroke-width="1.5"/>
+            <path d="M152 88h78M150 104h82M150 120h82M172 76v12M206 76v12M190 88v16M160 104v16M220 104v16" stroke="#000" stroke-opacity=".35" stroke-width="1.2"/>
+            <path d="M168 138V100a23 23 0 0 1 46 0v38Z" fill="url(#hf-glow)" stroke="#120905" stroke-width="3"/>
+            <path class="scene-flame" d="M180 138c-6-8 0-14 3-22 2 6 6 8 6 14 0-6 4-10 4-16 6 8 10 14 6 24Z" fill="url(#hf-molten)"/>
+            <path class="scene-flame f2" d="M194 138c-3-6 1-11 3-16 2 4 6 7 4 16Z" fill="#ffd36b"/>
+            <!-- path of the file into the mouth -->
+            <path class="scene-trail" d="M126 50q36-10 48 46" fill="none" stroke="#ea580c" stroke-width="2" stroke-dasharray="4 5" stroke-linecap="round"/>
+            <path d="M170 88l5 9 3-10" fill="none" stroke="#ea580c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <!-- open hand, palm up, carrying the file (shirt sleeve, cuff with button) -->
+            <g class="scene-carry">
+              <g transform="translate(-6 -12) scale(1.18)" stroke="#2b1a12" stroke-linejoin="round" stroke-linecap="round">
+                <path d="M46 81C48 79 50 77 52 76C58 73 62 72 64 70C70 66 76 61 80 62C84 63 84 66 82 68C78 72 74 75 72 77C74 80 75 81 77 81C86 80 98 76 108 75C113 75 116 77 116 79C116 82 113 85 110 87C108 89 106 90 104 91C100 95 98 99 94 101C88 104 84 107 78 108C70 109 60 106 54 106L52 114Z" fill="#e8b48a" stroke-width="1.4"/>
+                <path d="M86 85C94 82 102 80 110 78M88 89C95 87 101 85 106 84M81 97C88 94 96 91 102 88M55 87C62 84 70 83 77 83" fill="none" stroke-width=".9"/>
+                <path d="M0 88L25 84.6L31.7 119.4L6 126.5Z" fill="#94acc4" stroke-width="1.4"/>
+                <path d="M25 84.6L45 79.8L46.4 80.6L53 114.5L34 119.4L31.7 119.4Z" fill="#d4e4f2" stroke-width="1.4"/>
+                <path d="M39.6 105v3" stroke-width=".9"/>
+                <circle cx="39.6" cy="110" r="2.3" fill="#f5d33a" stroke-width=".9"/>
+              </g>
+              <use href="#hf-file" transform="translate(88 32) rotate(6)"/>
+            </g>
+          </svg>
           <h3>Drop in your file</h3>
           <p><b>Upload.</b> Like ore going into the furnace: an Excel, Word or PDF file, even a messy one with titles and logos.</p>
         </li>
         <li class="pipe" aria-hidden="true"><span></span></li>
         <li class="step reveal" style="--d:1">
-          <div class="step-icon hot"><svg class="ic"><use href="#i-flame"/></svg></div>
-          <span class="step-no">02</span>
+          <!-- Scene 2: inside the furnace, tongs dip the file into a crucible; it melts and runs into bar moulds -->
+          <svg class="scene" viewBox="0 0 240 150" role="img" aria-label="Inside the furnace: tongs hold the file in a crucible, where it melts and pours into moulds for bars">
+            <defs>
+              <clipPath id="hf-above-melt"><rect x="0" y="0" width="240" height="63"/></clipPath>
+            </defs>
+            <path d="M6 144V66C6 30 58 8 120 8s114 22 114 58v78Z" fill="url(#hf-brick)" stroke="#1b0d05" stroke-width="1.5"/>
+            <ellipse class="scene-pulse" cx="80" cy="128" rx="62" ry="14" fill="#ff6a13" opacity=".35"/>
+            <!-- fire under the crucible -->
+            <rect x="30" y="126" width="100" height="10" rx="4" fill="#7a1d08"/>
+            <path class="scene-flame" d="M44 128c-5-7 0-12 3-19 2 5 6 7 5 19Z" fill="url(#hf-molten)"/>
+            <path class="scene-flame f2" d="M62 128c-6-8 0-14 4-22 2 6 7 9 5 22Z" fill="url(#hf-molten)"/>
+            <path class="scene-flame" d="M84 128c-6-8 0-14 4-22 2 6 7 9 5 22Z" fill="url(#hf-molten)"/>
+            <path class="scene-flame f2" d="M106 128c-5-7 0-12 3-19 2 5 6 7 5 19Z" fill="url(#hf-molten)"/>
+            <!-- crucible -->
+            <path d="M38 62h80l-8 56q-2 6-8 6H54q-6 0-8-6Z" fill="#5a3a28" stroke="#1b0d05" stroke-width="1.5" stroke-linejoin="round"/>
+            <path d="M116 62l18-4-2 8-16 4Z" fill="#5a3a28" stroke="#1b0d05" stroke-width="1.2" stroke-linejoin="round"/>
+            <ellipse class="scene-shimmer" cx="78" cy="63" rx="39" ry="6" fill="url(#hf-molten-h)"/>
+            <!-- the file, held by tongs, sinking and melting -->
+            <g class="scene-dip">
+              <g clip-path="url(#hf-above-melt)">
+                <g transform="translate(62 22) rotate(-14)">
+                  <use href="#hf-file"/>
+                  <path d="M0 0h24l10 10v34H0Z" fill="url(#hf-heat)"/>
+                </g>
+              </g>
+              <path d="M214 10 150 26 92 24" fill="none" stroke="#3d4a52" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M220 22 150 26 96 34" fill="none" stroke="#56646d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="150" cy="26" r="3.5" fill="#1f2a30"/>
+            </g>
+            <circle class="scene-bubble" cx="66" cy="62" r="2.5" fill="#ffd36b"/>
+            <circle class="scene-bubble b2" cx="92" cy="62" r="2" fill="#ffd36b"/>
+            <!-- molten stream into the bar moulds -->
+            <path d="M133 61c8 2 12 20 13 52" fill="none" stroke="#c2260c" stroke-width="5" stroke-linecap="round"/>
+            <path class="scene-stream" d="M133 61c8 2 12 20 13 52" fill="none" stroke="#ffd36b" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="6 6"/>
+            <rect x="138" y="112" width="90" height="18" rx="3" fill="#2b1f1a" stroke="#120905" stroke-width="1.5"/>
+            <path d="M146 116h76" stroke="#ff6a13" stroke-width="2"/>
+            <path class="scene-fill" d="M144 115h22l-3 11h-16Z" fill="url(#hf-molten)"/>
+            <path class="scene-fill d2" d="M172 115h22l-3 11h-16Z" fill="url(#hf-molten)"/>
+            <path class="scene-fill d3" d="M200 115h22l-3 11h-16Z" fill="url(#hf-molten)"/>
+            <circle class="scene-spark" cx="146" cy="112" r="1.6" fill="#ffd36b"/>
+            <circle class="scene-spark k2" cx="148" cy="112" r="1.3" fill="#ffb238"/>
+            <circle class="scene-spark k3" cx="144" cy="112" r="1.2" fill="#fff4c8"/>
+            <!-- hammer resting on the floor -->
+            <path d="M196 140l22-22" stroke="#7a4a2a" stroke-width="4" stroke-linecap="round"/>
+            <path d="M210 112l14 14 6-6-14-14Z" fill="#56646d" stroke="#1f2a30" stroke-width="1.2" stroke-linejoin="round"/>
+          </svg>
           <h3>It gets cleaned</h3>
           <p><b>Melt away the mess.</b> Titles, notes, totals and typos are removed, leaving just your table.</p>
         </li>
         <li class="pipe" aria-hidden="true"><span></span></li>
         <li class="step reveal" style="--d:2">
-          <div class="step-icon"><svg class="ic"><use href="#i-cast"/></svg></div>
-          <span class="step-no">03</span>
+          <!-- Scene 3: the file has become gold bars, and the bars stand up as a bar graph -->
+          <svg class="scene" viewBox="0 0 240 150" role="img" aria-label="The file has become gold bars, which stand up as a bar graph">
+            <path d="M6 138h228" stroke="#e7cdb4" stroke-width="2" stroke-linecap="round"/>
+            <!-- stack of finished bars -->
+            <use href="#hf-ingot" x="10" y="123"/>
+            <use href="#hf-ingot" x="46" y="123"/>
+            <use href="#hf-ingot" x="82" y="123"/>
+            <use href="#hf-ingot" x="28" y="108"/>
+            <use href="#hf-ingot" x="64" y="108"/>
+            <use href="#hf-ingot" x="46" y="93"/>
+            <path class="scene-gleam" d="M53 93h6l-6 15h-6Z" fill="#fff" opacity=".7"/>
+            <!-- arrow: bars become a graph -->
+            <path class="scene-trail" d="M100 92q16-30 38-26" fill="none" stroke="#ea580c" stroke-width="2" stroke-dasharray="4 5" stroke-linecap="round"/>
+            <path d="M132 60l7 6-8 4" fill="none" stroke="#ea580c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <!-- bar graph made of gold bars -->
+            <path d="M146 22v114h86" fill="none" stroke="#6b5040" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M146 106h82M146 76h82M146 46h82" stroke="#e7cdb4" stroke-width="1" stroke-dasharray="3 4"/>
+            <g class="scene-grow"><rect x="156" y="96" width="18" height="40" fill="url(#hf-gold)" stroke="#92400e"/><path d="M156 96l4-4h18l-4 4Z" fill="#fde68a" stroke="#92400e" stroke-linejoin="round"/><path d="M174 96l4-4v40l-4 4Z" fill="#b45309" stroke="#92400e" stroke-linejoin="round"/></g>
+            <g class="scene-grow d2"><rect x="182" y="70" width="18" height="66" fill="url(#hf-gold)" stroke="#92400e"/><path d="M182 70l4-4h18l-4 4Z" fill="#fde68a" stroke="#92400e" stroke-linejoin="round"/><path d="M200 70l4-4v66l-4 4Z" fill="#b45309" stroke="#92400e" stroke-linejoin="round"/></g>
+            <g class="scene-grow d3"><rect x="208" y="40" width="18" height="96" fill="url(#hf-gold)" stroke="#92400e"/><path d="M208 40l4-4h18l-4 4Z" fill="#fde68a" stroke="#92400e" stroke-linejoin="round"/><path d="M226 40l4-4v96l-4 4Z" fill="#b45309" stroke="#92400e" stroke-linejoin="round"/></g>
+            <path class="scene-twinkle" d="M222 18l2 5 5 2-5 2-2 5-2-5-5-2 5-2Z" fill="#f59e0b"/>
+            <path class="scene-twinkle t2" d="M40 80l1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5Z" fill="#f59e0b"/>
+          </svg>
           <h3>Shape your graphs</h3>
           <p><b>Cast the result.</b> Click a column, or drag a few into the graph box, and they become graphs.</p>
         </li>
