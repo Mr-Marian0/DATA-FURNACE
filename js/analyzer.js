@@ -55,11 +55,51 @@
   const CURRENCY_RE = /(₱|php|\$|usd|€|eur|£|gbp|¥|jpy|₹|inr|rs\.?)/i;
   const SYMBOLS = { '₱': '₱', php: '₱', $: '$', usd: '$', '€': '€', eur: '€', '£': '£', gbp: '£', '¥': '¥', jpy: '¥', '₹': '₹', inr: '₹', rs: '₹', 'rs.': '₹' };
 
-  function parseNumber(v) {
+  /* "1.234,50" / "750,25" style (comma for decimals) — decided per column, since
+     "1,234" alone could be either. True only with clear evidence and none against. */
+  function commaDecimals(raw) {
+    let eu = 0, us = 0;
+    for (const v of raw) {
+      if (typeof v !== 'string') continue;
+      const s = v.replace(CURRENCY_RE, '').replace(/[\s()%-]/g, '');
+      if (/^\d{1,3}(\.\d{3})+,\d+$|^\d+,\d{1,2}$|^\d+,\d{4,}$|^\d{1,3}(\.\d{3}){2,}$/.test(s)) eu++;
+      else if (/^\d{1,3}(,\d{3})+\.\d+$|^\d+\.\d{1,2}$|^\d+\.\d{4,}$|^\d{1,3}(,\d{3}){2,}$/.test(s)) us++;
+    }
+    return eu > 0 && us === 0;
+  }
+
+  const MULT = { k: 1e3, m: 1e6, mn: 1e6, b: 1e9, bn: 1e9 };
+  const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+  /* A unit shared by a column ("12 kg", "5 pcs") or short amounts ("1.5M", "900K").
+     Returns { unit: 'kg' | 'mult', count } for the most common one, or null. */
+  function unitOf(raw) {
+    const tally = new Map();
+    for (const v of raw) {
+      if (typeof v !== 'string') continue;
+      const s = v.trim();
+      let u = null;
+      if (/^[-(]?\d[\d.,]*(K|M|B|k|bn|mn)\)?$/.test(s)) u = 'mult';
+      else {
+        const m = s.match(/^[-(]?\d[\d.,\s]*\)?\s*([A-Za-z]{1,6}|sq\.?\s?m)\.?$/);
+        if (m && !/^(php|usd|eur|gbp|jpy|inr|rs|cr|dr|am|pm)$/i.test(m[1])) u = m[1].toLowerCase();
+      }
+      if (u) tally.set(u, (tally.get(u) || 0) + 1);
+    }
+    const top = [...tally].sort((a, b) => b[1] - a[1])[0];
+    return top ? { unit: top[0], count: top[1] } : null;
+  }
+
+  function parseNumber(v, eu, unit) {
     if (typeof v === 'number') return Number.isFinite(v) ? { n: v } : null;
     if (typeof v !== 'string') return null;
     let s = v.trim();
     if (!s || s.length > 30) return null;
+    let mult = 1;
+    if (unit === 'mult') {
+      const mm = s.match(/^(.*\d\)?)\s*(k|m|b|bn|mn)$/i);
+      if (mm) { s = mm[1]; mult = MULT[mm[2].toLowerCase()]; }
+    } else if (unit) s = s.replace(new RegExp('\\s*' + reEsc(unit) + '\\.?$', 'i'), '');
     let cur = null;
     const cm = s.match(CURRENCY_RE);
     if (cm) { cur = SYMBOLS[cm[1].toLowerCase()] || cm[1]; s = s.replace(CURRENCY_RE, ''); }
@@ -69,11 +109,16 @@
     let pct = false;
     if (s.endsWith('%')) { pct = true; s = s.slice(0, -1); }
     if (s.startsWith('-')) { neg = !neg; s = s.slice(1); }
-    if (!/^(\d{1,3}(,\d{3})+|\d+)(\.\d+)?$|^\.\d+$/.test(s)) return null;
+    else if (s.endsWith('-')) { neg = !neg; s = s.slice(0, -1); } // "1,200.00-" (accounting exports)
+    if (eu) {
+      if (!/^(\d{1,3}(\.\d{3})+|\d+)(,\d+)?$/.test(s)) return null;
+      s = s.replace(/\./g, '').replace(',', '.');
+    } else if (!/^(\d{1,3}(,\d{3})+|\d+)(\.\d+)?$|^\.\d+$/.test(s)) return null;
     let n = parseFloat(s.replace(/,/g, ''));
     if (!Number.isFinite(n)) return null;
     if (neg) n = -n;
     if (pct) n = n / 100;
+    n *= mult;
     return { n, pct, cur };
   }
 
@@ -81,6 +126,10 @@
     const m = {};
     ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december']
       .forEach((name, i) => { m[name] = i; m[name.slice(0, 3)] = i; });
+    // Filipino and Spanish month names
+    [['enero'], ['pebrero', 'febrero'], ['marso', 'marzo'], ['abril'], ['mayo'], ['hunyo', 'junio'], ['hulyo', 'julio'], ['agosto'],
+      ['setyembre', 'septiyembre', 'septiembre', 'setiembre'], ['oktubre', 'octubre'], ['nobyembre', 'noviembre'], ['disyembre', 'diciembre']]
+      .forEach((names, i) => names.forEach((name) => { m[name] = i; }));
     m.sept = 8;
     return m;
   })();
@@ -102,11 +151,17 @@
       let a = +m[1], b = +m[2];
       return a > 12 ? validDate(+m[3], b - 1, a) : validDate(+m[3], a - 1, b);
     }
-    if ((m = s.match(/^([a-z]{3,9})\.? (\d{1,2})(?:st|nd|rd|th)? (\d{4})$/)) && m[1] in MONTH_IDX) return validDate(+m[3], MONTH_IDX[m[1]], +m[2]);
-    if ((m = s.match(/^(\d{1,2})(?:st|nd|rd|th)? ([a-z]{3,9})\.? (\d{4})$/)) && m[2] in MONTH_IDX) return validDate(+m[3], MONTH_IDX[m[2]], +m[1]);
-    if ((m = s.match(/^([a-z]{3,9})\.?[ -](\d{4})$/)) && m[1] in MONTH_IDX) return validDate(+m[2], MONTH_IDX[m[1]], 1);
+    if ((m = s.match(/^([a-z]{3,11})\.? (\d{1,2})(?:st|nd|rd|th)? (\d{4})$/)) && m[1] in MONTH_IDX) return validDate(+m[3], MONTH_IDX[m[1]], +m[2]);
+    if ((m = s.match(/^(\d{1,2})(?:st|nd|rd|th)? ([a-z]{3,11})\.? (\d{4})$/)) && m[2] in MONTH_IDX) return validDate(+m[3], MONTH_IDX[m[2]], +m[1]);
+    if ((m = s.match(/^([a-z]{3,11})\.?[ -](\d{4})$/)) && m[1] in MONTH_IDX) return validDate(+m[2], MONTH_IDX[m[1]], 1);
     if ((m = s.match(/^(\d{1,2})[-/ ]([a-z]{3})[-/ ](\d{2,4})$/)) && m[2] in MONTH_IDX) return validDate(+m[3], MONTH_IDX[m[2]], +m[1]);
     return null;
+  }
+
+  // 20260201 → 1 Feb 2026 (or null when it isn't a real date)
+  function ymdNumber(n) {
+    if (!Number.isInteger(n) || n < 19000101 || n > 21001231) return null;
+    return validDate(Math.floor(n / 10000), Math.floor(n / 100) % 100 - 1, n % 100);
   }
 
   function serialToDate(n) {
@@ -116,7 +171,9 @@
     return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
   }
 
-  const cellText = (v) => (v instanceof Date ? v.toISOString().slice(0, 10) : String(v).trim());
+  // Local calendar date: toISOString() would show the day before in UTC+ time zones.
+  const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const cellText = (v) => (v instanceof Date ? ymd(v) : String(v).trim());
 
   /* ======================================================================
      Column profiling
@@ -125,30 +182,44 @@
   const DIM_ROLES = ['category', 'location', 'status', 'gender', 'boolean', 'year'];
   const AVG_HINT = /(score|grade|rating|average|\bavg\b|mean|\brate\b|gpa|temperature|bmi|weight|height|%|percent|ratio|price|unit cost)/i;
 
+  // Words people type where a number is missing: they don't make a number column text.
+  const MISSING_RE = /^(n\/?a|n\.a\.?|none|nil|null|-+|—|–|absent|tba|tbd|not available|no data|unknown|#n\/a|#div\/0!|#value!|#ref!|#name\?|#num!|#null!|\?+)$/i;
+
   function detectType(header, raw, pctHint) {
-    let num = 0, date = 0, text = 0, curCount = 0, pctCount = 0, n = 0;
+    let num = 0, date = 0, text = 0, curCount = 0, pctCount = 0, n = 0, missing = 0, lead0 = 0;
     const curSyms = {};
+    const eu = commaDecimals(raw);
     for (const v of raw) {
       if (isBlank(v)) continue;
       n++;
       if (v instanceof Date) { date++; continue; }
-      const p = parseNumber(v);
+      const p = parseNumber(v, eu);
       if (p) {
         num++;
         if (p.cur) { curCount++; curSyms[p.cur] = (curSyms[p.cur] || 0) + 1; }
         if (p.pct) pctCount++;
+        if (typeof v === 'string' && /^0\d/.test(v.trim())) lead0++; // 01000, 0917...: a code, not an amount
         continue;
       }
       if (typeof v === 'string' && parseDate(v)) { date++; continue; }
+      if (typeof v === 'string' && MISSING_RE.test(v.trim())) { missing++; continue; }
       text++;
     }
     if (!n) return { type: 'empty', n };
     const symbol = Object.entries(curSyms).sort((a, b) => b[1] - a[1])[0];
-    const info = { n, num, date, text, symbol: symbol ? symbol[0] : null, pct: pctHint || pctCount / n > 0.5 };
-    if (num / n >= 0.85) return { ...info, type: 'number' };
-    if (date / n >= 0.8) return { ...info, type: 'date' };
-    if ((date + num) / n >= 0.9 && date > num) return { ...info, type: 'date' };
-    return { ...info, type: 'text' };
+    const info = { n, num, date, text, missing, eu, symbol: symbol ? symbol[0] : null, pct: pctHint || pctCount / n > 0.5 };
+    const known = n - missing; // cells that hold a real value
+    if (lead0 && lead0 >= Math.max(1, num * 0.2) && num / Math.max(1, known) >= 0.85) return { ...info, type: 'text', code: true };
+    if (known && num / known >= 0.85 && (num >= 2 || !missing)) return { ...info, type: 'number' };
+    // "12 kg", "5 pcs", "1.5M": numbers sharing one unit
+    const u = known && num / known < 0.85 ? unitOf(raw) : null;
+    if (u && u.count >= 2 && (u.count + num) / known >= 0.85) {
+      const ok = raw.filter((v) => !isBlank(v) && !(typeof v === 'string' && MISSING_RE.test(v.trim()))).every((v) => parseNumber(v, eu, u.unit));
+      if (ok) return { ...info, num: known, unit: u.unit, type: 'number' };
+    }
+    if (known && date / known >= 0.8 && (date >= 2 || !missing)) return { ...info, type: 'date' };
+    if (known && (date + num) / known >= 0.9 && date > num) return { ...info, type: 'date' };
+    return { ...info, text: text + missing, type: 'text' };
   }
 
   function roleFor(header, type, values, info) {
@@ -200,7 +271,7 @@
     const maxCats = Math.max(25, Math.min(250, n * 0.6));
     if (hr === 'location' && uniq <= Math.max(maxCats, 60)) return 'location';
     if (hr === 'status' && uniq <= maxCats) return 'status';
-    if (hr === 'year') return 'year';
+    if (hr === 'year' && strs.filter((s) => /\b(19|20)\d{2}\b|^(fy|sy|cy)\b/i.test(s)).length / Math.max(1, n) >= 0.6) return 'year';
     if (uniq <= maxCats && (uniqRatio < 0.8 || n < 12)) return hr === 'location' ? 'location' : hr === 'status' ? 'status' : 'category';
     if (hr === 'id' || /^[A-Z0-9-]{4,}$/.test(strs[0] || '') && uniqRatio > 0.9) return 'id';
     return hr === 'name' ? 'name' : 'text';
@@ -256,16 +327,20 @@
       let raw = rows.map((r) => r[ci]);
       const info = detectType(header, raw, table.pctCols && table.pctCols.has(ci));
       let type = info.type;
+      // The shared unit goes into the column name: "Weight" → "Weight (kg)"
+      if (info.unit && info.unit !== 'mult' && !header.toLowerCase().includes(info.unit)) header = `${header} (${info.unit})`;
 
-      // Excel serial numbers in a date-named column
+      // Excel serial numbers (46000) or 20260201-style numbers in a date-named column
       if (type === 'number' && L().roleFromHeader(header) === 'date') {
         const nums = raw.filter((v) => !isBlank(v)).map((v) => parseNumber(v)).filter(Boolean).map((p) => p.n);
         if (nums.length && nums.every((n) => n > 20000 && n < 80000)) type = 'date-serial';
+        else if (nums.length && nums.every((n) => ymdNumber(n))) type = 'date-ymd';
       }
 
       // Typed values
       let values;
-      if (type === 'number') values = raw.map((v) => { if (isBlank(v)) return null; const p = parseNumber(v); return p ? p.n : null; });
+      if (type === 'date-ymd') { values = raw.map((v) => { if (isBlank(v)) return null; const p = parseNumber(v); return p ? ymdNumber(p.n) : null; }); type = 'date'; }
+      else if (type === 'number') values = raw.map((v) => { if (isBlank(v)) return null; const p = parseNumber(v, info.eu, info.unit); return p ? p.n : null; });
       else if (type === 'date') values = raw.map((v) => (isBlank(v) ? null : parseDate(v instanceof Date ? v : String(v))));
       else if (type === 'date-serial') { values = raw.map((v) => { if (isBlank(v)) return null; const p = parseNumber(v); return p ? serialToDate(p.n) : null; }); type = 'date'; }
       else if (type === 'empty') values = raw.map(() => null);

@@ -32,7 +32,10 @@
     rejected: new Map(),
     table: null,                       // { search, sortCol, sortDir, page, pageSize, filter }
     box: [], boxOpts: {}, boxChart: null, boxSpec: null,
+    boxHidden: new Set(),              // columns kept in the graph box but switched off (eye toggle)
     panel: null, panelChart: null, panelSpec: null,   // panel: { col, by, agg, top, type }
+    panelMin: false,                   // panel tucked away into the tab on the right
+    panelWide: false,                  // wider panel (PC screens)
     modalChart: null, hoverIdx: -1, suppressClick: false
   };
   const freshTable = () => ({ search: '', sortCol: null, sortDir: 1, page: 0, pageSize: S.table ? S.table.pageSize : 100, filter: null });
@@ -67,6 +70,7 @@
      Init
      ====================================================================== */
   function init() {
+    showVersion();
     Effects.Embers.init($('#embers'));
     setMotion(store.get('df-calm') !== '1');
     Effects.scrollHeat($('#scrollHeat'));
@@ -129,7 +133,8 @@
     $('#fixAll').addEventListener('click', () => { if (!S.analysis) return; S.rejected.set(currentTable().id, new Set()); remelt('All typo fixes are on'); });
     $('#fixNone').addEventListener('click', () => { if (!S.analysis) return; S.rejected.set(currentTable().id, new Set(S.analysis.corrections.map((c) => c.id))); remelt('All typo fixes undone'); });
     $$('#cleanup [data-close]').forEach((b) => b.addEventListener('click', closeCleanup));
-    $('#cleanupNote').addEventListener('click', (e) => { if (e.target.closest('[data-open-cleanup]')) openCleanup(); });
+    // Any "See what changed" link (clean-up note, column panel, graph box) opens the dialog
+    document.addEventListener('click', (e) => { if (e.target.closest('[data-open-cleanup]')) openCleanup(); });
 
     // Table
     setupTable();
@@ -142,12 +147,23 @@
       if (!b) return;
       S.box = b.dataset.suggest.split(',').map(Number);
       S.boxOpts = {};
+      S.boxHidden.clear();
       safe('Graph box', renderBox, $('#gbBody'));
       refreshHeaderMarks();
     });
     $('#gbChips').addEventListener('click', (e) => {
+      const t = e.target.closest('[data-toggle]');
+      if (t) {
+        const ci = +t.dataset.toggle;
+        if (S.boxHidden.has(ci)) S.boxHidden.delete(ci); else S.boxHidden.add(ci);
+        S.boxOpts.type = null;
+        safe('Graph box', renderBox, $('#gbBody'));
+        refreshHeaderMarks();
+        return;
+      }
       const b = e.target.closest('[data-remove]');
       if (!b) return;
+      S.boxHidden.delete(S.box[+b.dataset.remove]);
       S.box.splice(+b.dataset.remove, 1);
       S.boxOpts.type = null;
       safe('Graph box', renderBox, $('#gbBody'));
@@ -158,10 +174,15 @@
 
     // Column panel
     $('#cpClose').addEventListener('click', closePanel);
+    $('#cpMin').addEventListener('click', (e) => { e.stopPropagation(); minimizePanel(); });
+    $('#cpTab').addEventListener('click', (e) => { e.stopPropagation(); restorePanel(); });
+    $('#cpWide').addEventListener('click', () => setPanelWide(!S.panelWide));
+    setPanelWide(store.get('df-panel-wide') === '1', true);
     // Clicking anywhere outside the panel (except the table, where a click picks another column) closes it.
+    // A minimized panel stays tucked away until it is reopened or closed.
     document.addEventListener('click', (e) => {
-      if (!S.panel || !document.contains(e.target)) return;
-      if (e.target.closest('#colPanel, #sheet, #modal, #cleanup, #toasts, #introLayer')) return;
+      if (!S.panel || S.panelMin || !document.contains(e.target)) return;
+      if (e.target.closest('#colPanel, #cpTab, #sheet, #modal, #cleanup, #toasts, #introLayer')) return;
       closePanel();
     });
     $('#introReplay').addEventListener('click', (e) => { e.stopPropagation(); runIntro(true); });
@@ -175,11 +196,20 @@
       if (e.key !== 'Escape') return;
       if (!$('#modal').hidden) closeModal();
       else if (!$('#cleanup').hidden) closeCleanup();
-      else if (S.panel) closePanel();
+      else if (S.panel && !S.panelMin) closePanel();
     });
 
     // index.html?sample loads the sample file straight away (handy for demos)
     if (/[?&]sample\b/.test(root.location.search)) setTimeout(() => $('#sampleBtn').click(), 300);
+  }
+
+  /* The version lives in <meta name="version">; the furnace crown and footer show it. */
+  function showVersion() {
+    const meta = document.querySelector('meta[name="version"]');
+    const v = (meta && meta.content) || DF.version || '';
+    if (!v) return;
+    DF.version = v;
+    $$('[data-version]').forEach((el) => { el.textContent = 'v' + v; });
   }
 
   function setMotion(on) {
@@ -250,6 +280,7 @@
       catch (e) { throw friendly(e); }
       await stage('smelt', `${book.sheets.length} sheet${book.sheets.length === 1 ? '' : 's'}, ${book.tables.length} table${book.tables.length === 1 ? '' : 's'} found`, quick);
       if (!book.tables.length) {
+        if (book.formLike) throw new Error('This looks like a filled-in form (labels with their values), not a table, so there is nothing to count or graph. Feed a sheet with a row of column names and records under it.');
         const why = book.sheets.every((s) => s.empty) ? 'Every sheet is empty.' : "We couldn't find a block of rows and columns to read as a table.";
         throw new Error(`No table found. ${why} Make sure the data has a row of column names with at least one row under it.`);
       }
@@ -313,6 +344,7 @@
     S.table = freshTable();
     S.box = [];
     S.boxOpts = {};
+    S.boxHidden.clear();
     closePanel();
     const ts = $('#tableSearch');
     if (ts) ts.value = '';
@@ -395,7 +427,7 @@
     const fixes = a.corrections;
     $('#fixCount').textContent = fixes.length;
     const slag = t.slag || [];
-    $('#slagCount').textContent = slag.length;
+    $('#slagCount').textContent = slag.length + (t.notes ? t.notes.length : 0);
     $('#fixList').innerHTML = fixes.length ? fixes.map((c, i) => `
       <li class="${c.applied ? '' : 'off'}">
         <label class="switch" title="${c.applied ? 'On: switch off to undo' : 'Off: switch on to apply'}"><input type="checkbox" data-fix="${i}" ${c.applied ? 'checked' : ''} aria-label="Fix ${esc(c.from)} to ${esc(c.to)}"><span></span></label>
@@ -416,6 +448,10 @@
       : '<li class="ref-empty">Nothing was left out. The table started right at the top.</li>';
     if (t.droppedEmpty && t.droppedEmpty.length) {
       $('#slagList').insertAdjacentHTML('beforeend', `<li><span class="slag-row">cols</span><div><div class="slag-text">${t.droppedEmpty.map(esc).join(', ')}</div><div class="slag-meta">Empty columns removed</div></div></li>`);
+    }
+    if (t.notes && t.notes.length) {
+      if (!slag.length) $('#slagList').innerHTML = '';
+      $('#slagList').insertAdjacentHTML('beforeend', t.notes.map((n) => `<li><span class="slag-row">note</span><div><div class="slag-text">${esc(n.text)}</div><div class="slag-meta">${esc(n.reason)}</div></div></li>`).join(''));
     }
   }
   function openCleanup() { $('#cleanup').hidden = false; document.body.classList.add('no-scroll'); $('#cleanup [data-close].icon-btn').focus(); }
@@ -531,7 +567,7 @@
       const ci = +th.dataset.col;
       const inBox = S.box.indexOf(ci);
       const tag = $('.th-inbox', th);
-      if (tag) tag.textContent = inBox >= 0 ? ' · in graph box' : '';
+      if (tag) tag.textContent = inBox >= 0 ? (S.boxHidden.has(ci) ? ' · in graph box (hidden)' : ' · in graph box') : '';
       setColClass(idx, 'picked-col', ci === picked);
     });
   }
@@ -618,7 +654,8 @@
     const wrap = $('#sheetWrap');
     if (!wrap) return;
     const over = wrap.scrollWidth > wrap.clientWidth + 1;
-    $('#scrollLeft').parentElement.hidden = !over;
+    $('#scrollLeft').hidden = !over;
+    $('#scrollRight').hidden = !over;
     updateHbars();
   }
   function updateHbars() {
@@ -650,7 +687,7 @@
     S.table.filter = { rows: new Set(pick.rows), label: `${pick.label} (${pick.rows.length.toLocaleString()} row${pick.rows.length === 1 ? '' : 's'})` };
     S.table.page = 0;
     renderTable();
-    if (root.innerWidth < 760) closePanel();
+    if (root.innerWidth < 760 && S.panel) minimizePanel();
     const panel = $('.sheet-panel');
     const r = panel.getBoundingClientRect();
     if (r.top > root.innerHeight * 0.6 || r.bottom < 120) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -722,7 +759,10 @@
      ====================================================================== */
   function addToBox(ci) {
     const col = S.analysis.columns[ci];
-    if (S.box.includes(ci)) return Effects.toast('Already in the graph box', `“${col.header}” is already there.`, 'info', 2500);
+    if (S.box.includes(ci)) {
+      if (S.boxHidden.has(ci)) { S.boxHidden.delete(ci); S.boxOpts.type = null; safe('Graph box', renderBox, $('#gbBody')); refreshHeaderMarks(); return Effects.toast('Shown again', `“${col.header}” was hidden in the graph box; it's back in the graph.`, 'ok', 2500); }
+      return Effects.toast('Already in the graph box', `“${col.header}” is already there.`, 'info', 2500);
+    }
     if (S.box.length >= BOX_MAX) return Effects.toast('The graph box is full', `It holds up to ${BOX_MAX} columns. Remove one with its × first.`, 'info', 3500);
     S.box.push(ci);
     S.boxOpts.type = null;
@@ -752,7 +792,9 @@
     const boxEl = $('#graphBox');
     if (S.boxChart) { try { S.boxChart.destroy(); } catch (e) { /* ignore */ } S.boxChart = null; }
     S.box = S.box.filter((ci) => a.columns[ci]);
+    for (const ci of [...S.boxHidden]) if (!S.box.includes(ci)) S.boxHidden.delete(ci);
     boxEl.classList.toggle('has-cols', S.box.length > 0);
+    $('#gbFix').innerHTML = '';
 
     // "Add a column" fallback (keyboard / touch)
     const free = visibleCols().filter((c) => !S.box.includes(c.index));
@@ -771,14 +813,32 @@
     $('#gbEmpty').hidden = true;
     $('#gbResult').hidden = false;
 
-    const res = G.forCombo(a, S.box, { agg: S.boxOpts.agg, top: S.boxOpts.top });
+    const shown = S.box.filter((ci) => !S.boxHidden.has(ci));
+    const chip = (ci, i, role) => {
+      const name = esc(a.columns[ci].header);
+      const off = S.boxHidden.has(ci);
+      return `<span class="gb-chip ${off ? 'off' : ''}"><button type="button" class="gb-eye" data-toggle="${ci}" aria-pressed="${!off}" aria-label="${off ? 'Show' : 'Hide'} ${name} in the graph" title="${off ? 'Hidden: click to show it in the graph again' : 'Click to hide it from the graph (it stays in the box)'}">${icon(off ? 'eye-off' : 'eye')}</button><small>${off ? 'hidden' : role}</small><span title="${name}">${name}</span><button type="button" data-remove="${i}" aria-label="Remove ${name}" title="Remove">${icon('close')}</button></span>`;
+    };
+    if (!shown.length) {
+      $('#gbChips').innerHTML = S.box.map((ci, i) => chip(ci, i, '')).join('');
+      S.boxSpec = null;
+      $('#gbTools').innerHTML = toolsTail();
+      $('#gbChartTitle').textContent = '';
+      const body = $('#gbBody');
+      body.style.height = 'auto';
+      body.innerHTML = `<div class="gb-message">${icon('eye-off')} Every column here is hidden. Click the eye on a column above to show it in the graph again.</div>`;
+      $('#gbNote').innerHTML = '';
+      return;
+    }
+    const res = G.forCombo(a, shown, { agg: S.boxOpts.agg, top: S.boxOpts.top });
+    $('#gbFix').innerHTML = changeNotes(shown);
     const roleOf = (ci) => {
       if (res.roles.group === ci) return 'by';
       if (res.roles.split === ci) return 'split';
       if (res.roles.measures && res.roles.measures.includes(ci)) return res.spec && res.spec.kind === 'scatter' ? 'axis' : res.spec && res.spec.kind === 'hist' ? 'spread' : 'add up';
       return 'not used';
     };
-    $('#gbChips').innerHTML = S.box.map((ci, i) => `<span class="gb-chip"><small>${roleOf(ci)}</small><span title="${esc(a.columns[ci].header)}">${esc(a.columns[ci].header)}</span><button type="button" data-remove="${i}" aria-label="Remove ${esc(a.columns[ci].header)}" title="Remove">${icon('close')}</button></span>`).join('');
+    $('#gbChips').innerHTML = S.box.map((ci, i) => chip(ci, i, roleOf(ci))).join('');
 
     const spec = res.spec;
     S.boxSpec = spec;
@@ -807,7 +867,7 @@
       + `<button class="tool" type="button" data-gbact="clear" title="Empty the graph box" aria-label="Empty the graph box">${icon('refresh')}</button>`;
   }
   /* Positions in the box of columns that make bars or colours (categories, dates). */
-  const groupSlots = () => S.box.map((ci, i) => [ci, i]).filter(([ci]) => ['cat', 'date'].includes(DF.Graphs.family(S.analysis, S.analysis.columns[ci]))).map(([, i]) => i);
+  const groupSlots = () => S.box.map((ci, i) => [ci, i]).filter(([ci]) => !S.boxHidden.has(ci) && ['cat', 'date'].includes(DF.Graphs.family(S.analysis, S.analysis.columns[ci]))).map(([, i]) => i);
 
   function onBoxTool(e) {
     const t = e.target;
@@ -822,17 +882,57 @@
     if (b.dataset.gbtype) { S.boxOpts.type = b.dataset.gbtype; return safe('Graph box', renderBox, $('#gbBody')); }
     const act = b.dataset.gbact;
     if (act === 'swap') { const [i, j] = groupSlots(); if (j !== undefined) { [S.box[i], S.box[j]] = [S.box[j], S.box[i]]; S.boxOpts.type = null; safe('Graph box', renderBox, $('#gbBody')); } }
-    else if (act === 'clear') { S.box = []; S.boxOpts = {}; safe('Graph box', renderBox, $('#gbBody')); refreshHeaderMarks(); }
+    else if (act === 'clear') { S.box = []; S.boxOpts = {}; S.boxHidden.clear(); safe('Graph box', renderBox, $('#gbBody')); refreshHeaderMarks(); }
     else if (act === 'expand' && S.boxSpec) openModal(S.boxSpec, S.boxChart && S.boxChart.$dfType);
     else if (act === 'png' && S.boxChart) downloadPNG(S.boxChart, S.boxSpec.title);
+  }
+
+  /* ======================================================================
+     "Wording was corrected" insight for one or more columns
+     ====================================================================== */
+  const plural = (n, one, many) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
+  function columnChanges(ci) {
+    const a = S.analysis;
+    return {
+      header: a.corrections.find((c) => c.id === `h|${ci}`) || null,
+      values: a.corrections.filter((c) => c.id.startsWith(`v|${ci}|`))
+    };
+  }
+  function changeSentence(ci) {
+    const { header, values } = columnChanges(ci);
+    if (!header && !values.length) return '';
+    const parts = [];
+    if (header) parts.push(header.applied
+      ? `its name was corrected from <b>“${esc(header.from)}”</b> to <b>“${esc(header.to)}”</b>`
+      : `its name could be corrected to “${esc(header.to)}”, but that fix is switched off`);
+    const on = values.filter((c) => c.applied), off = values.filter((c) => !c.applied);
+    if (on.length) {
+      const cells = on.reduce((n, c) => n + c.count, 0);
+      const eg = on.slice(0, 3).map((c) => `“${esc(c.from)}” → “${esc(c.to)}”`).join(', ') + (on.length > 3 ? `, and ${on.length - 3} more` : '');
+      parts.push(`${plural(cells, 'cell had its', 'cells had their')} wording corrected (${eg}), so matching values are counted together`);
+    }
+    if (off.length) parts.push(`${plural(off.length, 'suggested fix is', 'suggested fixes are')} switched off, so those spellings are counted separately`);
+    return parts.join('; ');
+  }
+  /** One note covering every listed column that had its wording changed. */
+  function changeNotes(cis) {
+    const a = S.analysis;
+    const lines = cis.map((ci) => [ci, changeSentence(ci)]).filter(([, t]) => t);
+    if (!lines.length) return '';
+    const body = lines.length === 1 && cis.length === 1
+      ? `<b>Wording changed in this column:</b> ${lines[0][1]}.`
+      : `<b>Wording changed:</b> ${lines.map(([ci, t]) => `in <b>${esc(a.columns[ci].header)}</b>, ${t}.`).join(' ')}`;
+    return `${body} <button class="link-btn" type="button" data-open-cleanup>See what changed</button>`;
   }
 
   /* ======================================================================
      Column panel (click a column)
      ====================================================================== */
   function openPanel(ci) {
-    if (S.panel && S.panel.col === ci) return closePanel(); // clicking the same column again closes it
+    if (S.panel && S.panel.col === ci) return S.panelMin ? restorePanel() : closePanel(); // clicking the same column again closes it
     S.panel = { col: ci, by: undefined, agg: undefined, top: 15, type: null };
+    S.panelMin = false;
+    $('#cpTab').hidden = true;
     $('#colPanel').hidden = false;
     safe('Column', renderPanel, $('#cpBody'));
     refreshHeaderMarks();
@@ -840,9 +940,42 @@
   function closePanel() {
     if (S.panelChart) { try { S.panelChart.destroy(); } catch (e) { /* ignore */ } S.panelChart = null; }
     S.panel = null;
+    S.panelMin = false;
     const p = $('#colPanel');
     if (p) p.hidden = true;
+    const tab = $('#cpTab');
+    if (tab) tab.hidden = true;
     refreshHeaderMarks();
+  }
+  /* Minimize: tuck the panel into a tab on the right edge, keeping the column and its settings. */
+  function minimizePanel() {
+    if (!S.panel || S.panelMin) return;
+    if (S.panelChart) { try { S.panelChart.destroy(); } catch (e) { /* ignore */ } S.panelChart = null; }
+    S.panelMin = true;
+    $('#colPanel').hidden = true;
+    const col = S.analysis && S.analysis.columns[S.panel.col];
+    $('#cpTabName').textContent = col ? col.header : 'Column';
+    $('#cpTab').hidden = false;
+  }
+  function restorePanel() {
+    if (!S.panel) return;
+    S.panelMin = false;
+    $('#cpTab').hidden = true;
+    $('#colPanel').hidden = false;
+    safe('Column', renderPanel, $('#cpBody'));
+    refreshHeaderMarks();
+  }
+  /* Wider panel (only offered on big screens; the choice is remembered). */
+  function setPanelWide(on, quiet) {
+    S.panelWide = !!on;
+    $('#colPanel').classList.toggle('wide', S.panelWide);
+    const b = $('#cpWide');
+    b.setAttribute('aria-pressed', String(S.panelWide));
+    b.title = S.panelWide ? 'Make the panel narrower' : 'Make the panel wider';
+    b.setAttribute('aria-label', b.title);
+    $('use', b).setAttribute('href', S.panelWide ? '#i-shrink' : '#i-expand');
+    if (!quiet) store.set('df-panel-wide', S.panelWide ? '1' : '0');
+    if (!quiet && S.panel && !S.panelMin) safe('Column', renderPanel, $('#cpBody'));
   }
 
   function renderPanel() {
@@ -876,10 +1009,11 @@
       $('#cpChartTitle').innerHTML = `${esc(spec.title)}<small>${esc(spec.subtitle || '')}</small>`;
       $('#cpNote').innerHTML = spec.note ? `${spec.note} <span class="muted">Click a bar to see those rows.</span>` : '';
       if (!$('#cpCanvas', body)) body.innerHTML = '<canvas id="cpCanvas"></canvas>';
-      body.style.height = Math.max(280, Math.min(560, DF.Charts.idealHeight(spec, type))) + 'px';
+      body.style.height = Math.max(S.panelWide ? 360 : 280, Math.min(S.panelWide ? 680 : 560, DF.Charts.idealHeight(spec, type))) + 'px';
       S.panelChart = DF.Charts.render($('#cpCanvas'), spec, { type, onClick: spec.pick ? (i, di) => filterTable(spec.pick(i, di)) : null });
       S.panelChart.$dfType = type;
     }
+    $('#cpFix').innerHTML = changeNotes([P.col]);
     const T = S.table;
     $('[data-cp="sort"]').innerHTML = `${icon('sort')} ${T.sortCol === P.col ? (T.sortDir > 0 ? 'Sorted ▲' : 'Sorted ▼') : 'Sort table'}`;
     $('[data-cp="box"]').disabled = S.box.includes(P.col) || S.box.length >= BOX_MAX;
@@ -1137,6 +1271,6 @@
   /* ====================================================================== */
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
-  DF.version = '1.2';
+  DF.version = DF.version || '1.2';
   DF.App = { state: S, smelt, openPanel, closePanel, addToBox, filterTable, runIntro };
 })(window);

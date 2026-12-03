@@ -15,10 +15,10 @@
     { role: 'contact',  re: /(phone|mobile|cellphone|cell no|contact|tel\b|telephone|e-?mail)/ },
     { role: 'gender',   re: /\b(gender|sex)\b/ },
     { role: 'age',      re: /\bage\b|\bedad\b/ },
-    { role: 'percent',  re: /(%|percent|\brate\b|ratio|\bshare\b|\bpct\b|utili[sz]ation)/ },
+    { role: 'percent',  re: /(%|percent|\brate\b|\bratios?\b|\bshare\b|\bpct\b|utili[sz]ation)/ },
     { role: 'year',     re: /\b(year|yr|fy|fiscal year|school year|sy)\b/ },
-    { role: 'date',     re: /(date|\bday\b|timestamp|\bdob\b|birth|created|updated|released|deadline|\bdue\b|as of|period covered|\btime\b)/ },
-    { role: 'id',       re: /(^|\s)(id|i\.d\.?|no\.?|#|code|ref|reference|serial|control no\.?|control number|s\/n|sn|tin|account no\.?|or no\.?)(\s|$)|\bid$|^no$/ },
+    { role: 'date',     re: /(date|\bday\b|\bposted\b|\bposting\b|timestamp|\bdob\b|birth|created|updated|released|deadline|\bdue\b|as of|period covered|\btime\b)/ },
+    { role: 'id',       re: /(^|\s)(id|i\.d\.?|no\.?|#|code|ref|reference|serial|control no\.?|control number|s\/n|sn|tin|account no\.?|or no\.?)(\s|$)|\bid$|^no$|\bzip\b|zip ?code|postal|post ?code/ },
     { role: 'currency', re: /(amount|\bamt\b|budget|cost|price|salary|wage|\bpay\b|income|revenue|sales|expense|expenditure|\bfunds?\b|allocation|allotment|disbursement|obligation|balance|\bfee|payment|grant|subsidy|\bphp\b|peso|usd|\$|₱|€|£|profit|\bloss\b|\btax\b|\bnet\b|gross|appropriation|spent|cash|assistance amount|stipend|allowance|unit cost|unit price)/ },
     { role: 'quantity', re: /(qty|quantity|count|\bunits?\b|\bpcs\b|pieces|number of|no\. of|# of|stock|volume|households?|population|members|\bhours?\b|\bdays\b|score|points|weight|height|\bkg\b|\bitems? count|enrol+ment|attendance|visits|sold|orders|\bnos\b)/ },
     { role: 'name',     re: /(\bname\b|beneficiary|employee|student|customer|client|recipient|member|patient|applicant|participant|staff|personnel|person|surname|first ?name|last ?name|middle ?name|full ?name|pupil|learner|household head|respondent|vendor|supplier|payee|teacher|author)/ },
@@ -200,6 +200,8 @@
     roleFromHeader(header, allowed) {
       const h = String(header || '').toLowerCase().replace(/\s+/g, ' ').trim();
       if (!h) return null;
+      // A whole question ("How satisfied were you this year?") says nothing about the column's kind.
+      if (/\?\s*$/.test(h) || h.length > 70 || h.split(' ').length > 9) return null;
       const ok = (r) => !allowed || allowed.includes(r);
       if (ok('quantity') && /(number|no\.?|#|count)\s*of\b|^total\s+(population|households?|members|count|qty|quantity|units|pieces)/.test(h)) return 'quantity';
       for (const rule of ROLE_RULES) {

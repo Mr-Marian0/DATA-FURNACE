@@ -109,6 +109,10 @@ DATA_FURNACE/
     ├── effects.js        Embers, reveal-on-scroll, count-ups, toasts
     ├── app.js            UI: loading screen, table, column panel, drag and drop, graph box
     └── vendor/           SheetJS (xlsx) and Chart.js, bundled for offline use
+tests/
+    ├── run.js            Runs every test workbook through the furnace and checks the result
+    ├── files/            Test workbooks, each with its right answer in expect.json
+    └── generate/         Scripts that make the test workbooks
 ```
 
 All scripts are plain browser JavaScript with no build step. That is why the page works when opened straight from disk (`file://`).
@@ -125,6 +129,15 @@ The "Looks like: …" label comes from a small library of known dataset shapes. 
 ```
 
 Keywords are matched against the column headers, and weights add up to the match score. To teach the typo fixer new words, add them to `HEADER_VOCAB` (for column names) or `VALUE_VOCAB` (for cell values).
+
+### Testing
+More than 100 tricky spreadsheets (merged headers, totals and subtotals, formulas without saved results, European numbers, broken files and more), plus hundreds of randomly built ones, are checked against their right answers. You need [Node.js](https://nodejs.org):
+
+```
+node tests/run.js
+```
+
+Run it after changing anything in `js/`. See [tests/README.md](tests/README.md) for what each test covers and how to add your own.
 
 ---
 

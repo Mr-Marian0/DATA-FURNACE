@@ -1,0 +1,327 @@
+{
+ "01_excel_subtotal_feature.xlsx": {
+  "tables": 1,
+  "rows": 5,
+  "sums": {
+   "Male": 868,
+   "Female": 1045,
+   "Budget": 398000
+  }
+ },
+ "02_pivot_table_export.xlsx": {
+  "tables": 1,
+  "rows": 5,
+  "note": "Grand Total and the empty (blank) row are left out"
+ },
+ "03_date_cells_as_headers.xlsx": {
+  "tables": 1,
+  "rows": 4,
+  "header_count": 7,
+  "hasHeader": true,
+  "note": "Header row is dates (Jan-26, Feb-26 ...)"
+ },
+ "04_years_under_group_header.xlsx": {
+  "tables": 1,
+  "rows": 3,
+  "headers": [
+   "Indicator",
+   "Actual – 2024",
+   "Actual – 2025",
+   "Target – 2024",
+   "Target – 2025"
+  ]
+ },
+ "05_formulas_mixed_no_cache.xlsx": {
+  "tables": 1,
+  "rows": 6,
+  "types": {
+   "Tax": "number",
+   "Net": "number",
+   "Band": "text",
+   "Pay date": "date"
+  },
+  "sums": {
+   "Tax": 14040,
+   "Net": 102960
+  },
+  "notes_like": [
+   "formula result",
+   "could not be worked out"
+  ]
+ },
+ "06_three_side_by_side_titled.xlsx": {
+  "tables": 3,
+  "rows_each": [
+   6,
+   3,
+   4
+  ]
+ },
+ "07_spacer_column_one_table.xlsx": {
+  "tables": 1,
+  "rows": 6,
+  "note": "One table with an empty spacer column"
+ },
+ "08_paged_printout.xlsx": {
+  "tables": 1,
+  "rows": 15,
+  "sums": {
+   "Amount": 15000
+  }
+ },
+ "09_fill_down_blanks.xlsx": {
+  "tables": 1,
+  "rows": 9,
+  "note": "Department blank under its first row (fill-down style)"
+ },
+ "10_merged_number_cells.xlsx": {
+  "tables": 1,
+  "rows": 5,
+  "sums": {
+   "Budget": 800000
+  },
+  "note": "A merged number shared by several rows must not be counted once per row"
+ },
+ "11_average_min_max_rows.xlsx": {
+  "tables": 1,
+  "rows": 8
+ },
+ "12_numbers_with_units.xlsx": {
+  "tables": 1,
+  "rows": 5,
+  "types": {
+   "Weight": "number",
+   "Pieces": "number",
+   "Value": "number"
+  },
+  "sums": {
+   "Weight": 30,
+   "Pieces": 15,
+   "Value": 22500000
+  }
+ },
+ "13_accounting_signs.xlsx": {
+  "tables": 1,
+  "rows": 3,
+  "types": {
+   "Amount": "number",
+   "Euro style": "number"
+  },
+  "sums": {
+   "Amount": -950,
+   "Euro style": 3984.75
+  }
+ },
+ "14_filipino_and_dayfirst_dates.xlsx": {
+  "tables": 1,
+  "rows": 6,
+  "types": {
+   "Petsa": "date",
+   "Date (day first)": "date"
+  }
+ },
+ "15_checkboxes_ticks.xlsx": {
+  "tables": 1,
+  "rows": 8,
+  "roles": {
+   "Attended": "boolean",
+   "With ID": "boolean"
+  }
+ },
+ "16_three_level_header.xlsx": {
+  "tables": 1,
+  "rows": 5,
+  "header_count": 5
+ },
+ "17_rownumbers_and_legend.xlsx": {
+  "main_rows": 8,
+  "note": "Legend block beside the table"
+ },
+ "18_twenty_sheets_odd_names.xlsx": {
+  "tables": 20
+ },
+ "19_chartsheet.xlsx": {
+  "tables": 1,
+  "rows": 5
+ },
+ "20_huge_text_cells.xlsx": {
+  "tables": 1,
+  "rows": 4
+ },
+ "21_dates_as_plain_numbers.xlsx": {
+  "tables": 1,
+  "rows": 5,
+  "types": {
+   "Date": "date",
+   "Posted": "date"
+  }
+ },
+ "22_units_row_under_header.xlsx": {
+  "tables": 1,
+  "rows": 5
+ },
+ "23_percent_mixed_forms.xlsx": {
+  "tables": 1,
+  "rows": 5,
+  "types": {
+   "Coverage": "number"
+  }
+ },
+ "30_pipe_delimited.txt": {
+  "tables": 1,
+  "rows": 3,
+  "headers": [
+   "Name",
+   "Town",
+   "Amount"
+  ]
+ },
+ "31_tab_delimited.txt": {
+  "tables": 1,
+  "rows": 2,
+  "headers": [
+   "Name",
+   "Town",
+   "Amount"
+  ]
+ },
+ "32_utf16_unicode_text.txt": {
+  "tables": 1,
+  "rows": 2,
+  "headers": [
+   "Pangalan",
+   "Bayan",
+   "Halaga"
+  ],
+  "note": "Excel 'Unicode Text' save"
+ },
+ "33_report_csv_with_titles.csv": {
+  "tables": 1,
+  "rows": 3,
+  "headers": [
+   "Name",
+   "Town",
+   "Amount"
+  ],
+  "sums": {
+   "Amount": 600
+  }
+ },
+ "34_eu_csv_dates_negatives.csv": {
+  "tables": 1,
+  "rows": 3,
+  "types": {
+   "Datum": "date",
+   "Betrag": "number"
+  },
+  "sums": {
+   "Betrag": 1515.75
+  }
+ },
+ "35_us_ambiguous_thousands.csv": {
+  "tables": 1,
+  "rows": 3,
+  "sums": {
+   "Qty": 18734
+  }
+ },
+ "36_csv_ragged_rows.csv": {
+  "tables": 1,
+  "rows": 3
+ },
+ "37_csv_only_header.csv": {
+  "expect_error": true
+ },
+ "38_json_renamed.csv": {
+  "note": "JSON with a .csv name"
+ },
+ "39_crlf_mac_cr_endings.csv": {
+  "tables": 1,
+  "rows": 3,
+  "note": "Old Mac line endings (CR only)"
+ },
+ "01_excel_subtotal_feature__as.xls": {
+  "tables": 1,
+  "rows": 5,
+  "sums": {
+   "Male": 868,
+   "Female": 1045,
+   "Budget": 398000
+  },
+  "derived_from": "01_excel_subtotal_feature.xlsx"
+ },
+ "01_excel_subtotal_feature__as.ods": {
+  "tables": 1,
+  "rows": 5,
+  "sums": {
+   "Male": 868,
+   "Female": 1045,
+   "Budget": 398000
+  },
+  "derived_from": "01_excel_subtotal_feature.xlsx"
+ },
+ "01_excel_subtotal_feature__as.csv": {
+  "tables": 1,
+  "rows": 5,
+  "sums": {
+   "Male": 868,
+   "Female": 1045,
+   "Budget": 398000
+  },
+  "derived_from": "01_excel_subtotal_feature.xlsx"
+ },
+ "04_years_under_group_header__as.xls": {
+  "tables": 1,
+  "rows": 3,
+  "headers": [
+   "Indicator",
+   "Actual – 2024",
+   "Actual – 2025",
+   "Target – 2024",
+   "Target – 2025"
+  ],
+  "derived_from": "04_years_under_group_header.xlsx"
+ },
+ "04_years_under_group_header__as.ods": {
+  "tables": 1,
+  "rows": 3,
+  "headers": [
+   "Indicator",
+   "Actual – 2024",
+   "Actual – 2025",
+   "Target – 2024",
+   "Target – 2025"
+  ],
+  "derived_from": "04_years_under_group_header.xlsx"
+ },
+ "10_merged_number_cells__as.xls": {
+  "tables": 1,
+  "rows": 5,
+  "sums": {
+   "Budget": 800000
+  },
+  "note": "A merged number shared by several rows must not be counted once per row",
+  "derived_from": "10_merged_number_cells.xlsx"
+ },
+ "10_merged_number_cells__as.ods": {
+  "tables": 1,
+  "rows": 5,
+  "sums": {
+   "Budget": 800000
+  },
+  "note": "A merged number shared by several rows must not be counted once per row",
+  "derived_from": "10_merged_number_cells.xlsx"
+ },
+ "16_three_level_header__as.xlsb": {
+  "tables": 1,
+  "rows": 5,
+  "header_count": 5,
+  "derived_from": "16_three_level_header.xlsx"
+ },
+ "16_three_level_header__as.ods": {
+  "tables": 1,
+  "rows": 5,
+  "header_count": 5,
+  "derived_from": "16_three_level_header.xlsx"
+ }
+}

@@ -91,6 +91,9 @@
     <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
     <symbol id="i-sort" viewBox="0 0 24 24"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></symbol>
     <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-shrink" viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></symbol>
+    <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 5.1A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.1M6.6 6.6C3.9 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
     <symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
   </svg>
 
@@ -136,7 +139,7 @@
       <div class="furnace-wrap reveal" id="furnace">
         <div class="furnace" id="furnaceBody">
           <div class="chimney" aria-hidden="true"><span></span><span></span><span></span></div>
-          <div class="furnace-crown" aria-hidden="true"><span>DF</span></div>
+          <div class="furnace-crown" title="DataFurnace version"><span data-version>v1.2</span></div>
           <div class="mouth" id="dropzone" role="button" tabindex="0" aria-label="Drop an Excel file here or press Enter to choose one" aria-describedby="dropHelp">
             <div class="fire" aria-hidden="true">
               <span class="f f1"></span><span class="f f2"></span><span class="f f3"></span><span class="f f4"></span><span class="f f5"></span>
@@ -228,6 +231,7 @@
             <p class="gb-title" id="gbChartTitle"></p>
             <div class="cast-body" id="gbBody"><canvas id="gbCanvas"></canvas></div>
             <p class="insight" id="gbNote"></p>
+            <p class="insight insight-fix" id="gbFix"></p>
           </div>
           <label class="gb-add"><span class="sr-only">Add a column to the graph box</span><select id="gbAdd"></select></label>
         </section>
@@ -239,14 +243,12 @@
             <div class="sheet-tools-right">
               <div class="vault-filter" id="tableFilter" hidden></div>
               <label class="search"><svg class="ic"><use href="#i-search"/></svg><input type="search" id="tableSearch" placeholder="Search…" aria-label="Search rows" /></label>
-              <div class="hscroll-btns">
-                <button class="tool" type="button" id="scrollLeft" title="Scroll left" aria-label="Scroll left"><svg class="ic"><use href="#i-left"/></svg></button>
-                <button class="tool" type="button" id="scrollRight" title="Scroll right" aria-label="Scroll right"><svg class="ic"><use href="#i-chevron"/></svg></button>
-              </div>
             </div>
           </div>
           <div class="hbar" aria-hidden="true" title="Drag to scroll sideways"><div class="hbar-thumb"></div></div>
           <div class="sheet-frame" id="sheetFrame">
+            <button class="edge-scroll edge-left" type="button" id="scrollLeft" title="Scroll left" aria-label="Scroll the table left" hidden><svg class="ic"><use href="#i-left"/></svg></button>
+            <button class="edge-scroll edge-right" type="button" id="scrollRight" title="Scroll right" aria-label="Scroll the table right" hidden><svg class="ic"><use href="#i-chevron"/></svg></button>
             <div class="sheet-wrap" id="sheetWrap" tabindex="0" aria-label="Table, scrolls sideways"><table class="sheet" id="sheet"></table></div>
           </div>
           <div class="hbar hbar-bottom" aria-hidden="true" title="Drag to scroll sideways"><div class="hbar-thumb"></div></div>
@@ -258,7 +260,7 @@
 
   <footer class="footer">
     <div class="footer-inner">
-      <span class="footer-brand"><span class="brand-word small">Data<b>Furnace</b></span> <span class="version-tag" title="DataFurnace version">v1.2</span></span>
+      <span class="footer-brand"><span class="brand-word small">Data<b>Furnace</b></span> <span class="version-tag" title="DataFurnace version" data-version>v1.2</span></span>
       <span class="footer-credit">Developed by <b class="dev-name">Bimbo</b></span>
       <span>Made with SheetJS &amp; Chart.js · your files stay on your computer.</span>
       <a href="#top">Back to top ↑</a>
@@ -291,7 +293,11 @@
         <p class="cp-type" id="cpType"></p>
         <h3 id="cpTitle">—</h3>
       </div>
-      <button class="cp-close" type="button" id="cpClose" title="Close this panel (Esc)"><svg class="ic"><use href="#i-close"/></svg> Close</button>
+      <div class="cp-head-btns">
+        <button class="cp-icon cp-wide-btn" type="button" id="cpWide" title="Make the panel wider" aria-label="Make the panel wider" aria-pressed="false"><svg class="ic"><use href="#i-expand"/></svg></button>
+        <button class="cp-icon" type="button" id="cpMin" title="Minimize: hide the panel for now, reopen it from the tab on the right" aria-label="Minimize panel"><svg class="ic"><use href="#i-minus"/></svg></button>
+        <button class="cp-close" type="button" id="cpClose" title="Close this panel (Esc)"><svg class="ic"><use href="#i-close"/></svg> Close</button>
+      </div>
     </header>
     <div class="cp-facts" id="cpFacts"></div>
     <div class="cp-controls" id="cpControls"></div>
@@ -299,6 +305,7 @@
       <p class="gb-title" id="cpChartTitle"></p>
       <div class="cast-body" id="cpBody"><canvas id="cpCanvas"></canvas></div>
       <p class="insight" id="cpNote"></p>
+      <p class="insight insight-fix" id="cpFix"></p>
     </div>
     <div class="cp-actions" id="cpActions">
       <button class="btn btn-small" type="button" data-cp="box"><svg class="ic"><use href="#i-plus"/></svg> Add to graph box</button>
@@ -307,6 +314,9 @@
       <button class="btn btn-small btn-ghost" type="button" data-cp="png"><svg class="ic"><use href="#i-download"/></svg> Picture</button>
     </div>
   </aside>
+
+  <!-- Shown while the column panel is minimized; click to reopen the same column -->
+  <button class="cp-tab" id="cpTab" type="button" hidden title="Reopen the column panel"><svg class="ic"><use href="#i-left"/></svg><span class="cp-tab-text"><small>Column</small><b id="cpTabName">—</b></span></button>
 
   <!-- ===================== Clean-up details ===================== -->
   <div class="modal" id="cleanup" hidden role="dialog" aria-modal="true" aria-labelledby="cleanupTitle">

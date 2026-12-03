@@ -1,0 +1,3 @@
+Name	Town	Amount
+Ana	Talisay	100
+Ben	Danao	200

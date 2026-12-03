@@ -56,6 +56,20 @@
   /* ---------- Header correction ----------------------------------------- */
   const headerVocab = () => (DF.Library ? DF.Library.HEADER_VOCAB : []);
 
+  /* Real words that are close to a vocabulary word but are not typos of it
+     ("Duration" is not "Education", "Station" is not "Status"). Never corrected. */
+  const COMMON_WORDS = new Set(('duration station nation relation ration notes note details detail summary title label color colour ' +
+    'size length width depth owner author email phone mobile website company organization organisation agency service services ' +
+    'facility reason results method stage phase step task tasks milestone comment question answer sample batch index rank ranking ' +
+    'share margin ratio speed distance volume capacity energy power water rainfall latitude longitude elevation family families ' +
+    'child spouse mother father guardian relationship nationality language dialect birthplace condition symptom symptoms treatment ' +
+    'medicine session training topic module lesson exam quiz midterm final average count period season term semester created ' +
+    'updated modified version link file page grades scores remark reasons ratings regions provinces cities towns units sections ' +
+    'subjects courses levels types sources teams offices positions statuses dates names ages months years weeks payments budgets ' +
+    'graduates graduate enrolled enrolment dropouts teachers learners classes class group groups area areas zone zones origin ' +
+    'destination route routes vehicle driver plate brand model models series serial notes timestamp duration hours minutes seconds ' +
+    'start finish begin stop ended started started total totals amount amounts gross nett net tax taxes').split(/\s+/));
+
   function closestWord(word, vocab) {
     const w = word.toLowerCase();
     const tol = tolerance(w.length);
@@ -63,7 +77,13 @@
     let best = null, bestD = tol + 1;
     for (const v of vocab) {
       if (v === w) return null; // already a known word
-      if (Math.abs(v.length - w.length) > tol || v[0] !== w[0] && tol < 2) continue;
+      if (Math.abs(v.length - w.length) > tol) continue;
+      // A different first letter is only a typo when the first two letters are swapped ("Nmae").
+      const swapped = w.length > 1 && v.length > 1 && w[0] === v[1] && w[1] === v[0];
+      if (v[0] !== w[0] && !swapped) continue;
+      // Short words (4–5 letters) are only fixed when the same letters are swapped around:
+      // "Nmae" → "Name", but "Band" is a real word, not a typo of "Brand".
+      if (w.length <= 5 && [...w].sort().join('') !== [...v].sort().join('')) continue;
       const d = distance(w, v, tol);
       if (d < bestD || (d === bestD && best && v.length > best.length)) { bestD = d; best = v; }
     }
@@ -81,7 +101,7 @@
     const changes = [];
     const fixed = text.replace(/[A-Za-z]{4,}/g, (word) => {
       const lower = word.toLowerCase();
-      if (vocab.includes(lower)) return word;
+      if (vocab.includes(lower) || COMMON_WORDS.has(lower)) return word;
       // plurals / simple inflections of known words are not typos
       if (/(s|es|ed|ing|ly)$/.test(lower) && vocab.some((v) => lower.startsWith(v) && lower.length - v.length <= 3)) return word;
       const hit = closestWord(word, vocab);
@@ -197,6 +217,8 @@
       }
       // Vocabulary check: a value that is one typo away from a known word.
       if (vocabNorm.some((x) => x.k === rare.key)) continue;
+      // Plurals and other real words are not typos ("Graduates" is not "Graduate").
+      if (COMMON_WORDS.has(rare.key) || vocabNorm.some((x) => rare.key === x.k + 's' || rare.key === x.k + 'es' || x.k === rare.key + 's')) continue;
       let vBest = null, vD = tol + 1;
       for (const x of vocabNorm) {
         if (Math.abs(x.k.length - rare.key.length) > tol) continue;
