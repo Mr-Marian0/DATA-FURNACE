@@ -137,6 +137,14 @@
       </div>
 
       <div class="furnace-wrap reveal" id="furnace">
+        <div class="furnace-row">
+        <!-- The kinds of file the furnace takes, lined up beside it -->
+        <ul class="file-types" aria-label="Files it takes: Excel, Word, PDF and text">
+          <li style="--i:0"><svg viewBox="-20 -47 40 50" aria-hidden="true"><use href="#hf-page"/><rect x="-14" y="-22" width="28" height="11" rx="2" fill="#1f7a44"/><text class="scene-tag" x="0" y="-13.5">XLS</text></svg><span>Excel</span></li>
+          <li style="--i:1"><svg viewBox="-20 -47 40 50" aria-hidden="true"><use href="#hf-page"/><rect x="-14" y="-22" width="28" height="11" rx="2" fill="#2b5797"/><text class="scene-tag" x="0" y="-13.5">DOC</text></svg><span>Word</span></li>
+          <li style="--i:2"><svg viewBox="-20 -47 40 50" aria-hidden="true"><use href="#hf-page"/><rect x="-14" y="-22" width="28" height="11" rx="2" fill="#c4302b"/><text class="scene-tag" x="0" y="-13.5">PDF</text></svg><span>PDF</span></li>
+          <li style="--i:3"><svg viewBox="-20 -47 40 50" aria-hidden="true"><use href="#hf-page"/><rect x="-14" y="-22" width="28" height="11" rx="2" fill="#5c6b73"/><text class="scene-tag" x="0" y="-13.5">TXT</text></svg><span>Text</span></li>
+        </ul>
         <div class="furnace" id="furnaceBody">
           <div class="chimney" aria-hidden="true"><span></span><span></span><span></span></div>
           <div class="furnace-crown" title="DataFurnace version"><span data-version>v1.2</span></div>
@@ -154,6 +162,7 @@
           </div>
           <div class="grate" aria-hidden="true"></div>
           <input type="file" id="fileInput" accept=".xlsx,.xls,.xlsm,.xlsb,.ods,.csv,.tsv,.txt,.docx,.pdf" hidden />
+        </div>
         </div>
         <div class="furnace-actions">
           <button class="btn btn-ghost" id="sampleBtn" type="button"><svg class="ic"><use href="#i-spark"/></svg> Try a sample file</button>
@@ -174,6 +183,12 @@
           <!-- Scene 1: a hand carries a file to the furnace mouth -->
           <svg class="scene" viewBox="0 0 240 150" role="img" aria-label="A hand putting a file into the furnace">
             <defs>
+              <!-- a blank page whose bottom centre sits at 0,0 (so it fans out from the palm) -->
+              <g id="hf-page">
+                <path d="M-17-44h24l10 10v34h-34Z" fill="#fff" stroke="#6b5040" stroke-width="1.4" stroke-linejoin="round"/>
+                <path d="M7-44v10h10" fill="#f3e2d0" stroke="#6b5040" stroke-width="1.4" stroke-linejoin="round"/>
+                <path d="M-12-37h14M-12-32h18M-12-27h18M-12-8h24" stroke="#c9b3a2" stroke-width="1.4" stroke-linecap="round"/>
+              </g>
               <linearGradient id="hf-molten" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#c2260c"/><stop offset=".55" stop-color="#ff6a13"/><stop offset="1" stop-color="#ffd36b"/></linearGradient>
               <linearGradient id="hf-molten-h" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff6a13"/><stop offset=".5" stop-color="#ffd36b"/><stop offset="1" stop-color="#ff6a13"/></linearGradient>
               <linearGradient id="hf-brick" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a2d1e"/><stop offset="1" stop-color="#1e110b"/></linearGradient>
