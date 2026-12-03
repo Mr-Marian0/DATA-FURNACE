@@ -884,6 +884,16 @@
       if (/password|encrypt/i.test(msg)) throw new Error('This workbook is password-protected. Remove the password in Excel and feed it again.');
       throw new Error('This file could not be read as a spreadsheet. (' + msg.slice(0, 120) + ')');
     }
+    return parseBook(wb, fileName, XLSX, { textFile: !!kind.text });
+  }
+
+  /**
+   * Find the tables in a workbook that is already open. Word and PDF files are
+   * turned into a workbook first (see documents.js) and then come through here,
+   * so they get exactly the same clean-up as spreadsheets.
+   */
+  function parseBook(wb, fileName, XLSXlib, opts = {}) {
+    const XLSX = XLSXlib || root.XLSX;
     let formulas = {};
     try { formulas = computeFormulas(wb, XLSX); } catch (e) { formulas = {}; }
     const out = { fileName, sheets: [], tables: [], formLike: false, hiddenSkipped: [] };
@@ -895,7 +905,7 @@
         const meta = wb.Workbook && wb.Workbook.Sheets && wb.Workbook.Sheets.find((s) => s.name === name);
         if (meta && meta.Hidden) sheet.hidden = true;
         if (!ws) { sheet.empty = true; out.sheets.push(sheet); continue; }
-        const { grid, pct, dur, rowOffset, colOffset, truncated } = sheetToGrid(ws, XLSX, { textFile: kind.text });
+        const { grid, pct, dur, rowOffset, colOffset, truncated } = sheetToGrid(ws, XLSX, { textFile: !!opts.textFile });
         sheet.truncated = truncated;
         if (!grid.length) { sheet.empty = true; if (!sheet.hidden) out.sheets.push(sheet); continue; }
         const ctx = { rowOffset, colOffset, pct, dur };
@@ -937,5 +947,5 @@
     return out;
   }
 
-  DF.Parser = { parseWorkbook, colLetter, isBlank, _sheetToGrid: sheetToGrid, _splitBlocks: splitBlocks, _parseFormula: parseFormula, _computeFormulas: computeFormulas };
+  DF.Parser = { parseWorkbook, parseBook, colLetter, isBlank, _sheetToGrid: sheetToGrid, _splitBlocks: splitBlocks, _parseFormula: parseFormula, _computeFormulas: computeFormulas };
 })(typeof window !== 'undefined' ? window : globalThis);

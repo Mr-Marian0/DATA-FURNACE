@@ -2,9 +2,9 @@
 
 **Version 1.2** · Developed by **Bimbo**
 
-**Drop in a messy spreadsheet. Get back a clean table you can turn into graphs.**
+**Drop in a messy spreadsheet, Word document or PDF. Get back a clean table you can turn into graphs.**
 
-DataFurnace is a local, browser-only web app. It takes an Excel file, finds the real data table in it, fixes spelling mistakes, and shows the table so you can explore it at your own pace: click any column to see it as a graph, or drag a few column names into the **graph box** to combine them. Your file never leaves your computer: there is no server, no upload and no tracking.
+DataFurnace is a local, browser-only web app. It takes an Excel, Word or PDF file, finds the real data table in it, fixes spelling mistakes, and shows the table so you can explore it at your own pace: click any column to see it as a graph, or drag a few column names into the **graph box** to combine them. Your file never leaves your computer: there is no server, no upload and no tracking.
 
 The furnace theme is in the look (a warm, light page that is easy to read in daylight, molten orange accents, the fire and the melting animation); the words on screen stay plain:
 
@@ -39,6 +39,7 @@ python -m http.server 8080
 
 ### 1. Finding the real table
 - Reads `.xlsx`, `.xlsm`, `.xlsb`, `.xls`, `.ods`, `.csv`, `.tsv` and delimited `.txt`.
+- Reads the tables in **Word** (`.docx`) and **PDF** files too. They are turned into a grid of cells first, then go through exactly the same clean-up as a spreadsheet (see below).
 - Scans **every sheet**. A sheet can hold **several tables**, which are detected separately (each needs two or more blank rows between it and the next). Switch between them with the tabs above the table.
 - Finds the **row of column names** by scoring candidate rows on fill, text ratio, uniqueness, known column vocabulary, and the type contrast with the rows below.
 - Leaves out extra rows: report titles, logo text, instructions, repeated header rows, `TOTAL`/`Grand Total` rows (totals are worked out again from the data), notes and signature blocks ("Prepared by: … Noted by: …").
@@ -91,6 +92,16 @@ Each chip shows the column's job ("by", "split", "add up"). The box suggests goo
 
 ---
 
+### Word and PDF files
+- **Word (`.docx`)**: tables made with *Insert › Table* come across exactly, including merged cells. Lines laid out with tabs (`Name⇥Age⇥City`) are read as table rows too. A short heading right above a table becomes that table's name. Signature lines under a table ("Prepared by: …") are left out like in a spreadsheet. Old `.doc` files are not supported: save them as `.docx` first.
+- **PDF**: a PDF doesn't store tables, only where each word sits on the page, so DataFurnace rebuilds them: words on the same line make a row, and words that line up down the page make a column. It also:
+  - joins text that wrapped onto two or more lines inside one cell
+  - leaves out page headers and footers that repeat on every page ("Page 2 of 5", report titles)
+  - joins a table that runs over several pages into one table, dropping the header row repeated on each page
+- PDFs work best when they were made from Word or Excel (*Save as PDF* / *Print to PDF*). **Scanned PDFs** (pictures of pages) have no text in them and can't be read yet; you get a message saying so. Password-protected files are refused with a clear message.
+- Row numbers point back to the original: `3` is row 3 of the Word table, `2·14` is page 2, line 14 of the PDF (hover for the full description).
+- PDF reading uses [pdf.js](https://mozilla.github.io/pdf.js/), loaded only when a PDF is dropped in, so the page stays light for everything else.
+
 ## Project structure
 
 ```
@@ -102,17 +113,14 @@ DATA_FURNACE/
     ├── library.js        Dataset types, column-role rules, vocabularies
     ├── autocorrect.js    Typo fixing: edit distance, header fixes, value clustering
     ├── parser.js         Workbook → tables (header detection, extra-row removal)
+    ├── documents.js      Word (.docx) and PDF files → a grid of cells for parser.js
     ├── analyzer.js       Column types and roles, stats, grouping
     ├── charts.js         Themed Chart.js rendering
     ├── graphs.js         Picks the graph for a clicked column or a graph-box combination
     ├── sample.js         Builds the messy sample workbook in memory
     ├── effects.js        Embers, reveal-on-scroll, count-ups, toasts
     ├── app.js            UI: loading screen, table, column panel, drag and drop, graph box
-    └── vendor/           SheetJS (xlsx) and Chart.js, bundled for offline use
-tests/
-    ├── run.js            Runs every test workbook through the furnace and checks the result
-    ├── files/            Test workbooks, each with its right answer in expect.json
-    └── generate/         Scripts that make the test workbooks
+    └── vendor/           SheetJS (xlsx), Chart.js and pdf.js, bundled for offline use
 ```
 
 All scripts are plain browser JavaScript with no build step. That is why the page works when opened straight from disk (`file://`).
@@ -131,22 +139,7 @@ The "Looks like: …" label comes from a small library of known dataset shapes. 
 Keywords are matched against the column headers, and weights add up to the match score. To teach the typo fixer new words, add them to `HEADER_VOCAB` (for column names) or `VALUE_VOCAB` (for cell values).
 
 ### Testing
-More than 100 tricky spreadsheets (merged headers, totals and subtotals, formulas without saved results, European numbers, broken files and more), plus hundreds of randomly built ones, are checked against their right answers. You need [Node.js](https://nodejs.org):
-
-```
-node tests/run.js
-```
-
-Run it after changing anything in `js/`. See [tests/README.md](tests/README.md) for what each test covers and how to add your own.
-
----
-
-## Version history
-
-### 1.2 (current)
-- Light, warm theme that is easier to read in daylight
-- Sideways scrollbars above and below the table that never auto-hide
-- A clearly labelled **Close** button on the column panel; it also closes with Esc, a click outside, or clicking the same column again
+More than 100 tricky spreadsheets (merged headers, totals and subtotals, formulas without saved results, European numbers, broken files and more), plus hundreds of randomly built ones, are checked against their right answers. You need sc, a click outside, or clicking the same column again
 - A one-time walkthrough on first use (skippable, replay with **Show me how**)
 
 ### 1.1
@@ -159,8 +152,9 @@ Run it after changing anything in `js/`. See [tests/README.md](tests/README.md) 
 
 ## Roadmap
 - [x] Excel / CSV / ODS files
-- [ ] Word (`.docx`) tables
-- [ ] PDF tables
+- [x] Word (`.docx`) tables
+- [x] PDF tables (made from Word or Excel)
+- [ ] Scanned PDFs (would need text recognition, OCR)
 - [ ] Plain-text reports
 - [ ] Combine tables across sheets
 - [ ] Save and share graphs as an image report
@@ -168,6 +162,7 @@ Run it after changing anything in `js/`. See [tests/README.md](tests/README.md) 
 ## Credits
 - [SheetJS Community Edition](https://sheetjs.com/) (Apache 2.0): spreadsheet parsing
 - [Chart.js](https://www.chartjs.org/) (MIT): charts
+- [pdf.js](https://mozilla.github.io/pdf.js/) by Mozilla (Apache 2.0): reading PDF text
 - Fonts: Big Shoulders Display and IBM Plex, via Google Fonts (OFL)
 
 ## License

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>DataFurnace: turn spreadsheets into graphs</title>
-  <meta name="description" content="DataFurnace turns raw Excel files into clean data and interactive graphs, entirely in your browser." />
+  <meta name="description" content="DataFurnace turns the tables in Excel, Word and PDF files into clean data and interactive graphs, entirely in your browser." />
   <meta name="theme-color" content="#fbf3ea" />
   <meta name="author" content="Bimbo" />
   <meta name="version" content="1.2" />
@@ -124,11 +124,11 @@
     <!-- ===================== Hero / Furnace ===================== -->
     <section class="hero">
       <div class="hero-copy reveal">
-        <p class="eyebrow"><span class="dot"></span> Spreadsheets in, graphs out · runs in your browser</p>
+        <p class="eyebrow"><span class="dot"></span> Excel, Word &amp; PDF in · graphs out · runs in your browser</p>
         <h1 class="title" aria-label="DataFurnace">
           <span class="title-a">Data</span><span class="title-b">Furnace</span>
         </h1>
-        <p class="lede">Drop in an Excel file. Titles, typos and clutter melt away, and your table is laid out so you can turn any column into a graph.</p>
+        <p class="lede">Drop in an Excel, Word or PDF file. Titles, typos and clutter melt away, and your table is laid out so you can turn any column into a graph.</p>
         <ul class="hero-points">
           <li><svg class="ic"><use href="#i-lock"/></svg> Your file never leaves this computer</li>
           <li><svg class="ic"><use href="#i-wand"/></svg> Typos fixed for you, and you can undo any fix</li>
@@ -140,7 +140,7 @@
         <div class="furnace" id="furnaceBody">
           <div class="chimney" aria-hidden="true"><span></span><span></span><span></span></div>
           <div class="furnace-crown" title="DataFurnace version"><span data-version>v1.2</span></div>
-          <div class="mouth" id="dropzone" role="button" tabindex="0" aria-label="Drop an Excel file here or press Enter to choose one" aria-describedby="dropHelp">
+          <div class="mouth" id="dropzone" role="button" tabindex="0" aria-label="Drop an Excel, Word or PDF file here or press Enter to choose one" aria-describedby="dropHelp">
             <div class="fire" aria-hidden="true">
               <span class="f f1"></span><span class="f f2"></span><span class="f f3"></span><span class="f f4"></span><span class="f f5"></span>
               <span class="coals"></span>
@@ -148,18 +148,18 @@
             <div class="mouth-text">
               <svg class="ic ic-xl"><use href="#i-ore"/></svg>
               <strong class="drop-title">Drop your file here</strong>
-              <span class="drop-sub" id="dropHelp">or <u>click to choose</u> an Excel file</span>
-              <span class="drop-formats">.xlsx · .xls · .xlsm · .xlsb · .ods · .csv · .tsv · .txt</span>
+              <span class="drop-sub" id="dropHelp">or <u>click to choose</u> a spreadsheet, Word or PDF file</span>
+              <span class="drop-formats">.xlsx · .xls · .csv · .ods · .txt · .docx · .pdf</span>
             </div>
           </div>
           <div class="grate" aria-hidden="true"></div>
-          <input type="file" id="fileInput" accept=".xlsx,.xls,.xlsm,.xlsb,.ods,.csv,.tsv,.txt" hidden />
+          <input type="file" id="fileInput" accept=".xlsx,.xls,.xlsm,.xlsb,.ods,.csv,.tsv,.txt,.docx,.pdf" hidden />
         </div>
         <div class="furnace-actions">
           <button class="btn btn-ghost" id="sampleBtn" type="button"><svg class="ic"><use href="#i-spark"/></svg> Try a sample file</button>
           <span class="tiny">Messy on purpose: titles, typos, totals, signatures.</span>
         </div>
-        <p class="coming-soon"><svg class="ic"><use href="#i-file"/></svg> Word, PDF and text files are coming soon.</p>
+        <p class="coming-soon"><svg class="ic"><use href="#i-file"/></svg> Tables in Word and PDF files work too. Scanned PDFs (pictures of pages) can't be read yet.</p>
       </div>
     </section>
 
@@ -174,7 +174,7 @@
           <div class="step-icon"><svg class="ic"><use href="#i-ore"/></svg></div>
           <span class="step-no">01</span>
           <h3>Drop in your file</h3>
-          <p><b>Upload.</b> Like ore going into the furnace: any Excel file, even a messy one with titles and logos.</p>
+          <p><b>Upload.</b> Like ore going into the furnace: an Excel, Word or PDF file, even a messy one with titles and logos.</p>
         </li>
         <li class="pipe" aria-hidden="true"><span></span></li>
         <li class="step reveal" style="--d:1">
@@ -369,6 +369,8 @@
   <script src="js/library.js"></script>
   <script src="js/autocorrect.js"></script>
   <script src="js/parser.js"></script>
+  <script src="js/documents.js"></script>
+  <!-- pdf.js (js/vendor/pdf.min.js) is loaded only when a PDF is dropped in -->
   <script src="js/analyzer.js"></script>
   <script src="js/charts.js"></script>
   <script src="js/graphs.js"></script>

@@ -23,7 +23,8 @@
   };
 
   const SPREADSHEET_EXT = ['xlsx', 'xlsm', 'xlsb', 'xls', 'ods', 'fods', 'csv', 'tsv', 'txt'];
-  const FUTURE_EXT = { doc: 'Word', docx: 'Word', pdf: 'PDF', rtf: 'Rich text', ppt: 'PowerPoint', pptx: 'PowerPoint' };
+  const DOCUMENT_EXT = ['docx', 'pdf'];   // read by documents.js
+  const FUTURE_EXT = { rtf: 'Rich text', odt: 'OpenDocument text', ppt: 'PowerPoint', pptx: 'PowerPoint' };
   const MAX_BYTES = 60 * 1024 * 1024;
   const BOX_MAX = 3;
 
@@ -226,8 +227,9 @@
     if (S.busy) return Effects.toast('Still working', 'Wait for the current file to finish.', 'info');
     const name = file.name || 'upload';
     const ext = (name.split('.').pop() || '').toLowerCase();
-    if (FUTURE_EXT[ext]) return Effects.toast(`${FUTURE_EXT[ext]} files aren't supported yet`, 'For now DataFurnace reads spreadsheets (Excel, CSV, ODS). Word and PDF are coming. Try copying the table into Excel.', 'info', 9000);
-    if (!SPREADSHEET_EXT.includes(ext)) return Effects.toast("Can't open that file", `“.${ext}” isn't a spreadsheet. Try .xlsx, .xls, .csv or .ods.`, 'error');
+    if (ext === 'doc') return Effects.toast('Old Word format (.doc)', 'Open it in Word, choose File › Save As › Word Document (.docx), and drop in the new file.', 'info', 10000);
+    if (FUTURE_EXT[ext]) return Effects.toast(`${FUTURE_EXT[ext]} files aren't supported yet`, 'DataFurnace reads spreadsheets (Excel, CSV, ODS), Word (.docx) and PDF files. Try copying the table into Excel or Word.', 'info', 9000);
+    if (!SPREADSHEET_EXT.includes(ext) && !DOCUMENT_EXT.includes(ext)) return Effects.toast("Can't open that file", `DataFurnace can't read “.${ext}” files. Try Excel (.xlsx, .xls), .csv, Word (.docx) or PDF.`, 'error');
     if (!file.size) return Effects.toast('Empty file', 'That file has nothing in it (0 bytes).', 'error');
     if (file.size > MAX_BYTES) return Effects.toast('File too big', `The file is ${(file.size / 1048576).toFixed(1)} MB. The limit is 60 MB.`, 'error');
     if (file.size > 15 * 1048576) Effects.toast('Big file', 'This may take a little longer.', 'info');
@@ -276,10 +278,20 @@
     try {
       await stage('charge', `Reading ${formatBytes(buffer.byteLength)}…`, quick);
       let book;
-      try { book = DF.Parser.parseWorkbook(new Uint8Array(buffer), name, root.XLSX); }
-      catch (e) { throw friendly(e); }
-      await stage('smelt', `${book.sheets.length} sheet${book.sheets.length === 1 ? '' : 's'}, ${book.tables.length} table${book.tables.length === 1 ? '' : 's'} found`, quick);
+      const docKind = DF.Documents && DF.Documents.kindOf(name);
+      if (docKind) {
+        try {
+          book = await DF.Documents.read(new Uint8Array(buffer), name, root.XLSX, (p, n) => { if (n > 1) $('#ovLog').textContent = `Reading page ${p} of ${n}…`; });
+        } catch (e) { throw friendly(e, docKind); }
+      } else {
+        try { book = DF.Parser.parseWorkbook(new Uint8Array(buffer), name, root.XLSX); }
+        catch (e) { throw friendly(e); }
+      }
+      const tablesFound = `${book.tables.length} table${book.tables.length === 1 ? '' : 's'} found`;
+      await stage('smelt', docKind === 'pdf' ? `${book.stats.pages} page${book.stats.pages === 1 ? '' : 's'}, ${tablesFound}` : docKind === 'word' ? tablesFound : `${book.sheets.length} sheet${book.sheets.length === 1 ? '' : 's'}, ${tablesFound}`, quick);
       if (!book.tables.length) {
+        if (docKind === 'word' && !book.formLike) throw new Error(book.stats.tables ? "No table found. The Word tables in this file don't have a row of column names with data under them." : 'No table found. DataFurnace reads tables made with Insert › Table in Word, and lines laid out with tabs. This file has neither.');
+        if (docKind === 'pdf' && !book.formLike) throw new Error("No table found. We couldn't find rows and columns that line up in this PDF. If you have the original Word or Excel file, drop that in instead.");
         if (book.formLike) throw new Error('This looks like a filled-in form (labels with their values), not a table, so there is nothing to count or graph. Feed a sheet with a row of column names and records under it.');
         const why = book.sheets.every((s) => s.empty) ? 'Every sheet is empty.' : "We couldn't find a block of rows and columns to read as a table.";
         throw new Error(`No table found. ${why} Make sure the data has a row of column names with at least one row under it.`);
@@ -315,7 +327,8 @@
       clearTimeout(S.riseTimer);
       S.riseTimer = setTimeout(() => res.classList.remove('rise'), 2600);
       renderAll();
-      const more = book.tables.length > 1 ? ` This file has ${book.tables.length} tables; switch between them at the top.` : '';
+      const more = (book.tables.length > 1 ? ` This file has ${book.tables.length} tables; switch between them at the top.` : '')
+        + (docKind === 'pdf' ? ' PDFs don\'t store tables, so this one was rebuilt from where the words sit. Give it a quick check.' : '');
       if (introWanted()) {
         runIntro();
       } else {
@@ -331,8 +344,9 @@
     }
   }
 
-  function friendly(e) {
+  function friendly(e, docKind) {
     const m = String(e && e.message || e);
+    if (docKind) return e instanceof Error ? e : new Error(m); // documents.js already explains its errors
     if (/password|encrypt/i.test(m)) return new Error('This file is password-protected. Open it in Excel, remove the password, save, and try again.');
     if (/zip|central directory|corrupt|end of data|invalid/i.test(m)) return new Error('This file looks damaged or is not really a spreadsheet. Try opening it in Excel and saving it again.');
     return e instanceof Error ? e : new Error(m);
@@ -444,7 +458,7 @@
       remelt(`${inp.checked ? 'Fixed' : 'Undid'} “${c.from}” → “${c.to}”`);
     }));
     $('#slagList').innerHTML = slag.length ? slag.map((s) => `
-      <li><span class="slag-row">row ${s.row}</span><div><div class="slag-text">${esc(s.text) || '<i>empty</i>'}</div><div class="slag-meta">${esc(s.reason)}</div></div></li>`).join('')
+      <li><span class="slag-row">${typeof s.row === 'number' ? `row ${s.row}` : esc(s.row)}</span><div><div class="slag-text">${esc(s.text) || '<i>empty</i>'}</div><div class="slag-meta">${esc(s.reason)}</div></div></li>`).join('')
       : '<li class="ref-empty">Nothing was left out. The table started right at the top.</li>';
     if (t.droppedEmpty && t.droppedEmpty.length) {
       $('#slagList').insertAdjacentHTML('beforeend', `<li><span class="slag-row">cols</span><div><div class="slag-text">${t.droppedEmpty.map(esc).join(', ')}</div><div class="slag-meta">Empty columns removed</div></div></li>`);
@@ -523,7 +537,7 @@
         <div class="th-in">${icon('grip', 'grip')}<div><span class="th-name">${esc(c.header)}${dot}${sort}</span><span class="th-type">${icon(G.TYPE_ICON[c.role] || 'tag')} ${esc(G.TYPE_WORD[c.role] || c.roleLabel)}<span class="th-inbox"></span></span></div></div></th>`;
     }).join('');
     const body = slice.length
-      ? slice.map((r, i) => `<tr style="--r:${Math.min(i, 30)}"><td class="rownum" title="Row ${a.table.rowNumbers[r] || r + 1} in your file">${a.table.rowNumbers[r] || r + 1}</td>${cols.map((c) => cellHTML(c, r, T.search)).join('')}</tr>`).join('')
+      ? slice.map((r, i) => `<tr style="--r:${Math.min(i, 30)}"><td class="rownum" title="${esc((a.table.rowTitles && a.table.rowTitles[r]) || `Row ${a.table.rowNumbers[r] || r + 1} in your file`)}">${esc(a.table.rowNumbers[r] || r + 1)}</td>${cols.map((c) => cellHTML(c, r, T.search)).join('')}</tr>`).join('')
       : `<tr class="empty-row"><td colspan="${cols.length + 1}">No rows match${T.search ? ` “${esc(T.search)}”` : ''}.</td></tr>`;
     $('#sheet').innerHTML = `<thead><tr><th class="rownum" title="Row number in your file">#</th>${head}</tr></thead><tbody>${body}</tbody>`;
     S.hoverIdx = -1;

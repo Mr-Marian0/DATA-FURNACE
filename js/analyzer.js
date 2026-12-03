@@ -61,7 +61,7 @@
     let eu = 0, us = 0;
     for (const v of raw) {
       if (typeof v !== 'string') continue;
-      const s = v.replace(CURRENCY_RE, '').replace(/[\s()%-]/g, '');
+      const s = v.replace(CURRENCY_RE, '').replace(/[\s()%\-−‒–﹣－]/g, '');
       if (/^\d{1,3}(\.\d{3})+,\d+$|^\d+,\d{1,2}$|^\d+,\d{4,}$|^\d{1,3}(\.\d{3}){2,}$/.test(s)) eu++;
       else if (/^\d{1,3}(,\d{3})+\.\d+$|^\d+\.\d{1,2}$|^\d+\.\d{4,}$|^\d{1,3}(,\d{3}){2,}$/.test(s)) us++;
     }
@@ -93,7 +93,8 @@
   function parseNumber(v, eu, unit) {
     if (typeof v === 'number') return Number.isFinite(v) ? { n: v } : null;
     if (typeof v !== 'string') return null;
-    let s = v.trim();
+    // The real minus sign (−), dashes and full-width minus count as a minus (PDFs and Word use them).
+    let s = v.trim().replace(/[−‒–﹣－]/g, '-');
     if (!s || s.length > 30) return null;
     let mult = 1;
     if (unit === 'mult') {

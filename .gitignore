@@ -9,3 +9,5 @@ samples/private/
 ~$*.xlsx
 # my own instructions/notes for this website, not for the public repo
 MY_INST_FOR_THIS_WEB*
+# furnace tests (test files, generators, runner): kept locally, not in the repo
+tests/
