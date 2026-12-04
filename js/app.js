@@ -1089,7 +1089,8 @@
     const layer = document.createElement('div');
     layer.className = 'intro-layer';
     layer.id = 'introLayer';
-    layer.innerHTML = `<div class="intro-cursor">${CURSOR_SVG}</div>
+    layer.innerHTML = `<div class="drag-ghost intro-ghost">${icon('grip')} ${esc(target.header)}</div>
+      <div class="intro-cursor">${CURSOR_SVG}</div>
       <div class="intro-tip" role="status" aria-live="polite"><span class="intro-step"></span><span class="intro-text"></span></div>
       <button class="btn btn-small btn-ghost intro-skip" type="button">Skip ${icon('chevron')}</button>`;
     document.body.appendChild(layer);
@@ -1126,6 +1127,8 @@
     });
     const tip = (n, text) => { $('.intro-step', layer).textContent = n; $('.intro-text', layer).innerHTML = text; layer.classList.add('has-tip'); };
     const moveCursor = (x, y, ms) => { cursor.style.transitionDuration = ms + 'ms'; cursor.style.transform = `translate(${x - 3}px, ${y - 2}px)`; };
+    let ghost = null; // the column name being "dragged" in step 4
+    const moveGhost = (x, y, ms) => { if (!ghost) return; ghost.style.transitionDuration = ms + 'ms'; ghost.style.left = x + 'px'; ghost.style.top = y + 'px'; };
     const scrollToY = (y, ms) => new Promise((resolve) => {
       const html = document.documentElement;
       const prev = html.style.scrollBehavior;
@@ -1141,7 +1144,7 @@
     });
     let glowIdx = -1;
     try {
-      tip('1/3', 'Your table is ready. Here is how to explore it…');
+      tip('1/4', 'Your table is ready. Here is how to explore it…');
       moveCursor(root.innerWidth * 0.5, root.innerHeight + 40, 0);
       await wait(350);
       // Glide the page down so the table (and the graph box above it) are in view
@@ -1161,7 +1164,7 @@
       await wait(1000);
       glowIdx = th().cellIndex;
       setColClass(glowIdx, 'hot-col', true);
-      tip('2/3', `Hover over a column, like <b>${esc(target.header)}</b>, and it lights up.`);
+      tip('2/4', `Hover over a column, like <b>${esc(target.header)}</b>, and it lights up.`);
       await wait(1100);
       // a little glide down the column, so the glow reads as "the whole column"
       moveCursor(x, Math.min(root.innerHeight - 120, y + 160), 900);
@@ -1170,7 +1173,7 @@
       await wait(700);
 
       // Click!
-      tip('3/3', 'Click it to open its graph.');
+      tip('3/4', 'Click it to open its graph.');
       await wait(700);
       cursor.classList.add('press');
       await wait(260);
@@ -1179,15 +1182,63 @@
       openPanel(target.index);
       await wait(400);
       cursor.classList.remove('press');
-      await wait(1500);
-      tip('✓', 'That\'s it! Close the panel with <b>Close</b> or <b>Esc</b>. You can also drag column names into the <b>graph box</b> to combine them.');
+      await wait(2200);
+
+      // Grab the same column name and drag it up into the graph box
+      tip('4/4', `You can also drag <b>${esc(target.header)}</b> into the <b>graph box</b>…`);
+      closePanel();
+      await wait(500);
+      if (skipped) throw new Error('skip');
+      let hr = th().getBoundingClientRect();
+      if (hr.top < 80 || hr.bottom > root.innerHeight - 140) {
+        await scrollToY(root.scrollY + hr.top - root.innerHeight * 0.55, 600);
+        hr = th().getBoundingClientRect();
+      }
+      const hx = hr.left + Math.min(hr.width / 2, 60), hy = hr.top + hr.height / 2;
+      moveCursor(hx, hy, 600);
+      await wait(700);
+      cursor.classList.add('press');
+      ghost = $('.intro-ghost', layer);
+      moveGhost(hx, hy, 0);
+      document.body.classList.add('dragging-col');
+      await wait(250);
+      ghost.classList.add('on');
+      moveCursor(hx + 14, hy - 18, 300);
+      moveGhost(hx + 14, hy - 18, 300);
+      await wait(400);
+      // The page rolls up to the graph box while the column is held (like dragging past the top edge)
       const box = $('#graphBox');
-      if (box.animate) box.animate([{ boxShadow: '0 0 0 3px rgba(234,88,12,.8)' }, { boxShadow: '0 0 0 0 rgba(234,88,12,0)' }], { duration: 1200, iterations: 2 });
-      await wait(3600);
+      const boxTop = box.getBoundingClientRect().top + root.scrollY;
+      await scrollToY(Math.max(0, boxTop - 90), 1100);
+      if (skipped) throw new Error('skip');
+      const br = box.getBoundingClientRect();
+      const dx = br.left + br.width / 2;
+      const dy = Math.max(110, Math.min(root.innerHeight - 160, br.top + Math.min(br.height / 2, 140)));
+      moveCursor(dx, dy, 1200);
+      moveGhost(dx, dy, 1200);
+      await wait(850);
+      box.classList.add('over');
+      await wait(450);
+      // Drop
+      cursor.classList.remove('press');
+      ghost.style.transitionDuration = '200ms';
+      ghost.classList.remove('on');
+      box.classList.remove('over');
+      document.body.classList.remove('dragging-col');
+      if (!S.box.includes(target.index) && S.box.length < BOX_MAX) addToBox(target.index);
+      else if (box.animate) box.animate([{ boxShadow: '0 0 0 3px rgba(234,88,12,.8)' }, { boxShadow: '0 0 0 0 rgba(234,88,12,0)' }], { duration: 1200 });
+      await wait(700);
+      await scrollToY(Math.max(0, box.getBoundingClientRect().top + root.scrollY - 80), 700);
+      moveCursor(dx, root.innerHeight + 40, 900);
+      tip('✓', `That's it! The graph box drew <b>${esc(target.header)}</b>. Drag in up to ${BOX_MAX} columns to combine them, or remove one with its <b>×</b>.`);
+      await wait(4200);
     } catch (e) {
       if (!e || e.message !== 'skip') console.error('[DataFurnace] intro', e);
     } finally {
       if (glowIdx > 0) setColClass(glowIdx, 'hot-col', false);
+      document.body.classList.remove('dragging-col');
+      const gb = $('#graphBox');
+      if (gb) gb.classList.remove('over');
       root.removeEventListener('wheel', stopScroll);
       root.removeEventListener('touchmove', stopScroll);
       root.removeEventListener('keydown', onKey, true);

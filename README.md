@@ -53,7 +53,7 @@ python -m http.server 8080
 
 ### 3. Exploring the table
 - The table appears first, rising in from the bottom, so you see your file's own structure before any graph.
-- **First visit:** a short walkthrough plays once. The page pauses, glides down to the table, and a pointer shows a column lighting up and opening its graph. **Skip** or **Esc** ends it at any time, and **Show me how** above the table replays it.
+- **First visit:** a short walkthrough plays once. The page pauses, glides down to the table, and a pointer shows a column lighting up and opening its graph, then drags that column's name into the graph box so the graph box draws it. **Skip** or **Esc** ends it at any time, and **Show me how** above the table replays it.
 - **Hover** a column and the whole column glows softly.
 - Each column name shows what kind of data it holds (Money, Number, Category, Place, Date, Name, ID…). A small orange dot marks columns that make good graphs.
 - Wide tables get two always-visible sideways scrollbars, one **above** and one **below** the table (the bottom one stays at the bottom of the screen). Drag them or click their track; there are also arrow buttons and edge shadows. The column names and row numbers stay in place while you scroll.
